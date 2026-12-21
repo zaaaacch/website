@@ -34,7 +34,8 @@
       name: n, sports: {}, h2h: {}, partners: {}, titles: [], runnerUps: [], badges: [], results: []
     });
     const sp = (p, sport) => p.sports[sport] || (p.sports[sport] = {
-      w: 0, l: 0, pf: 0, pa: 0, gp: 0, pts: 0, ptsGames: 0, fgm: 0, fga: 0, oneM: 0, oneA: 0, twoM: 0, twoA: 0, best: 0
+      w: 0, l: 0, pf: 0, pa: 0, gp: 0, pts: 0, ptsGames: 0, fgm: 0, fga: 0, oneM: 0, oneA: 0, twoM: 0, twoA: 0, best: 0,
+      goals: 0, assists: 0, saves: 0, shots: 0, score: 0, mvps: 0, demos: 0, rlGames: 0, bestGoals: 0, boostSum: 0, boostGames: 0
     });
 
     games.forEach((g) => {
@@ -60,14 +61,25 @@
             won ? k.w++ : k.l++;
           });
           const b = g.box && g.box[n];
-          if (b) {
+          if (b && g.sport === 'rocketleague') {
+            s.rlGames++; s.goals += b.goals || 0; s.assists += b.assists || 0; s.saves += b.saves || 0; s.shots += b.shots || 0;
+            s.score += b.score || 0; s.mvps += b.mvp ? 1 : 0; s.demos += b.demos || 0; s.bestGoals = Math.max(s.bestGoals, b.goals || 0);
+            if (typeof b.boost_avg === 'number') { s.boostSum += b.boost_avg; s.boostGames++; }
+          } else if (b) {
             if (typeof b.points === 'number') { s.pts += b.points; s.ptsGames++; s.best = Math.max(s.best, b.points); }
             if (typeof b.fga === 'number') { s.fgm += b.fgm; s.fga += b.fga; s.oneM += b.one_made; s.oneA += b.one_attempted; s.twoM += b.two_made; s.twoA += b.two_attempted; }
           }
         });
       });
+      // Rocket League badges: MVP and hat tricks
+      if (g.box && g.sport === 'rocketleague') {
+        Object.entries(g.box).forEach(([n, b]) => {
+          if (isOutsider(n)) return;
+          if ((b.goals || 0) >= 3) player(n).badges.push({ kind: 'blue', text: `Hat trick · ${b.goals} goals, ${fmtDate(g.date)} game ${g.num}` });
+        });
+      }
       // top scorer badge
-      if (g.box) {
+      if (g.box && g.sport === 'basketball') {
         const top = Object.entries(g.box).filter(([, b]) => typeof b.points === 'number').sort((a, b) => b[1].points - a[1].points);
         if (top.length && (top.length < 2 || top[0][1].points > top[1][1].points)) {
           player(top[0][0]).badges.push({ kind: 'blue', text: `Led all scorers · ${top[0][1].points} pts, ${fmtDate(g.date)} game ${g.num}` });
@@ -94,6 +106,8 @@
       p.results.sort((a, b) => a.g.order - b.g.order);
       p.w = p.results.filter((r) => r.won).length;
       p.l = p.results.length - p.w;
+      const rl = p.sports.rocketleague;
+      if (rl && rl.mvps) p.badges.push({ kind: 'gold', text: `${rl.mvps}× MVP · Rocket League` });
       p.titles.forEach((t) => p.badges.unshift({ kind: 'gold', text: `Champion · ${SPORTS[t.sport].name}, ${fmtDate(t.date)}` }));
       p.runnerUps.forEach((t) => p.badges.push({ kind: 'plain', text: `Runner-up · ${SPORTS[t.sport].name}, ${fmtDate(t.date)}` }));
       p.initials = p.name.slice(0, 2).toUpperCase();
@@ -104,7 +118,7 @@
       pickleball: Object.values(P).filter((p) => p.sports.pickleball).map((p) => ({ p, s: p.sports.pickleball }))
         .sort((a, b) => pct(b.s) - pct(a.s) || b.s.w - a.s.w || (b.s.pf - b.s.pa) - (a.s.pf - a.s.pa)),
       rocketleague: Object.values(P).filter((p) => p.sports.rocketleague).map((p) => ({ p, s: p.sports.rocketleague }))
-        .sort((a, b) => pct(b.s) - pct(a.s) || b.s.w - a.s.w || (b.s.pf - b.s.pa) - (a.s.pf - a.s.pa)),
+        .sort((a, b) => avgScore(b.s) - avgScore(a.s) || b.s.goals - a.s.goals),
       basketball: Object.values(P).filter((p) => p.sports.basketball).map((p) => ({ p, s: p.sports.basketball }))
         .sort((a, b) => ppg(b.s) - ppg(a.s) || fgp(b.s) - fgp(a.s))
     };
@@ -122,9 +136,10 @@
   const pct = (s) => s.w + s.l ? s.w / (s.w + s.l) : 0;
   const ppg = (s) => s.ptsGames ? s.pts / s.ptsGames : 0;
   const fgp = (s) => s.fga ? s.fgm / s.fga : 0;
+  const avgScore = (s) => s.rlGames ? s.score / s.rlGames : 0;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function fmtDate(d) { const [, m, day] = d.split('-').map(Number); return `${MONTHS[m - 1]} ${day}`; }
 
-  const api = { build, pct, ppg, fgp, fmtDate, isOutsider };
+  const api = { build, pct, ppg, fgp, avgScore, fmtDate, isOutsider };
   if (typeof module !== 'undefined') module.exports = api; else root.Stats = api;
 })(this);

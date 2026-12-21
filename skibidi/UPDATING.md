@@ -45,3 +45,12 @@ Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibi
 
 ## Rocket League
 Same session/game shape with sport "rocketleague"; score = goals. The leaderboard tab, player cards and Matches list switch on by themselves once the first Rocket League game is in games.json.
+
+## Rocket League (automatic, from replays)
+
+1. Play private matches. Rocket League saves replays to Documents\My Games\Rocket League\TAGame\DemosEpic (or Demos).
+2. `python tools/ballchasing_sync.py` uploads new replays to ballchasing.com (unlisted), pulls each player's stats and rebuilds the Rocket League sessions in games.json. Games played before 6am Eastern count toward the previous night.
+3. New gamertag? Add it to tools/rl_players.json (gamertag -> name) and run the script again; it rebuilds from the local cache without re-uploading.
+4. `python check_games.py`, then commit games.json, tools/rl_players.json and tools/ballchasing_uploads.json and push.
+
+The key lives in %USERPROFILE%\.ballchasing_key (set it with `python tools/ballchasing_sync.py setkey`). Never commit it. tools/cache/ is gitignored.

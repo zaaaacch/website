@@ -31,31 +31,40 @@ function viewBoards() {
   } else {
     const list = D.boards[boardSport];
     const podium = list.slice(0, 3).map((r, i) => {
-      const line = boardSport !== 'basketball'
+      const line = boardSport === 'rocketleague'
+        ? `${S.avgScore(r.s).toFixed(0)} avg score · ${r.s.goals} goals · ${rec(r.s)}`
+        : boardSport === 'pickleball'
         ? `${rec(r.s)} · ${signed(r.s.pf - r.s.pa)} ${diffWord}`
         : `${S.ppg(r.s).toFixed(1)} pts a game · ${rec(r.s)}`;
       return `<a class="podium ${i === 0 ? 'first' : ''}" href="#player-${esc(r.p.slug)}">
         <div class="top"><span class="av">${esc(r.p.initials)}</span><span class="place">${['1st', '2nd', '3rd'][i]}</span></div>
         <div style="margin-top:auto"><div class="big">${esc(r.p.name)}</div><div style="margin-top:6px;opacity:.85">${line}</div></div></a>`;
     }).join('');
-    const head = boardSport !== 'basketball'
+    const head = boardSport === 'rocketleague'
+      ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Avg score</th><th scope="col" class="num">Goals</th><th scope="col" class="num">Assists</th><th scope="col" class="num">Saves</th><th scope="col" class="num hide-sm">Shots</th><th scope="col" class="num hide-sm">MVPs</th><th scope="col" class="num">Record</th>`
+      : boardSport === 'pickleball'
       ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Record</th><th scope="col" class="num">Win %</th><th scope="col" class="num hide-sm">${boardSport === 'rocketleague' ? 'Goals' : 'Points'}</th><th scope="col" class="num">Diff</th><th scope="col" class="num hide-sm">Titles</th>`
       : `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Pts / game</th><th scope="col" class="num">FG %</th><th scope="col" class="num hide-sm">1s</th><th scope="col" class="num hide-sm">2s</th><th scope="col" class="num">Record</th>`;
     const rows = list.map((r, i) => {
       const s = r.s, who = `<a class="pl" href="#player-${esc(r.p.slug)}"><span class="av sm">${esc(r.p.initials)}</span>${esc(r.p.name)}</a>`;
-      if (boardSport !== 'basketball') {
+      if (boardSport === 'rocketleague') {
+        return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num"><b>${S.avgScore(s).toFixed(0)}</b></td><td class="num">${s.goals}</td><td class="num">${s.assists}</td><td class="num">${s.saves}</td><td class="num hide-sm">${s.shots}</td><td class="num hide-sm">${s.mvps || ''}</td><td class="num">${rec(s)}</td></tr>`;
+      }
+      if (boardSport === 'pickleball') {
         const titles = r.p.titles.filter((t) => t.sport === boardSport).length;
         return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num"><b>${rec(s)}</b></td><td class="num">${pctTxt(s)}</td><td class="num hide-sm">${s.pf}–${s.pa}</td><td class="num">${signed(s.pf - s.pa)}</td><td class="num hide-sm">${titles || ''}</td></tr>`;
       }
       return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num"><b>${S.ppg(s).toFixed(1)}</b></td><td class="num">${s.fga ? Math.round(100 * s.fgm / s.fga) + '%' : '—'}</td><td class="num hide-sm">${s.oneM}/${s.oneA}</td><td class="num hide-sm">${s.twoM}/${s.twoA}</td><td class="num">${rec(s)}</td></tr>`;
     }).join('');
-    const note = boardSport !== 'basketball'
+    const note = boardSport === 'rocketleague'
+      ? 'Ranked by average in-game score. Every private match counts, uneven teams included. Stats from the replays on ballchasing.com.'
+      : boardSport === 'pickleball'
       ? 'Every game played: round robin, playoffs and scrimmages. Forfeits don\'t count.'
       : 'Ranked by points per game. FG % and 1s/2s come from the shot logs (games 2–4 on Dec 15).';
     body = `<div class="grid3">${podium}</div>
     <div class="row"><section class="card main-col"><h2>${SPORT_NAMES[boardSport]} standings</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${note}</p>
     <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>
-    <aside class="side-col">${sideChamps()}${sideRecent()}</aside></div>`;
+    <aside class="side-col">${boardSport === 'rocketleague' ? sideRecent('rocketleague') : sideChamps() + sideRecent('basketball')}</aside></div>`;
   }
   return `<section class="fade"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
     <div><p class="kick">${D.sessions.length} sessions · ${D.games.filter((g) => g.counted).length} counted games</p><h1>Who's on top</h1></div>
@@ -66,10 +75,11 @@ function sideChamps() {
   return `<section class="hero" style="display:block;padding:26px"><p class="kick mut" style="color:#A9ADA4">Tournament champions</p>
     ${s.map((x) => `<div style="padding:14px 0;border-bottom:1px solid #33363C"><div class="big" style="font-size:24px">${x.champions.map((n) => `<a href="#player-${esc(D.players[n].slug)}" style="color:#ECEEE8;text-decoration:none">${esc(n)}</a>`).join(' & ')}</div><div style="font-size:14px;color:#D3D6CE;margin-top:4px">${esc(SPORT_NAMES[x.sport])} · ${S.fmtDate(x.date)}</div></div>`).join('')}</section>`;
 }
-function sideRecent() {
-  const g = D.games.filter((x) => x.sport === 'basketball' && x.counted).slice(-4).reverse();
+function sideRecent(sport) {
+  const g = D.games.filter((x) => x.sport === sport && x.counted).slice(-(sport === 'rocketleague' ? 6 : 4)).reverse();
   if (!g.length) return '';
-  return `<section class="card"><h2>Basketball breakdowns</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Score flow, runs and box score for each game.</p>
+  const rl = sport === 'rocketleague';
+  return `<section class="card"><h2>${rl ? 'Latest games' : 'Basketball breakdowns'}</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">${rl ? 'Full scoreboard and replay link for each game.' : 'Score flow, runs and box score for each game.'}</p>
     ${g.map((x) => `<a class="game" href="#${gameSlug(x)}" style="text-decoration:none"><span class="who"><b>Game ${x.num}</b> <span class="mut">· ${S.fmtDate(x.date)}</span></span><span class="sc">${x.score[0]}–${x.score[1]}</span><span aria-hidden="true">→</span></a>`).join('')}</section>`;
 }
 
@@ -89,6 +99,12 @@ function matchRow(g) {
   if (g.raw.note && g.status !== 'skipped' && g.stage !== 'scrimmage') tags.push(esc(g.raw.note));
   if (g.raw.format) tags.push(esc(g.raw.format));
   let flow = '';
+  if (g.sport === 'rocketleague' && g.winner) {
+    const mvp = g.box ? Object.entries(g.box).find(([, b]) => b.mvp) : null;
+    if (mvp) tags.push(`MVP: ${esc(mvp[0])}`);
+    if (g.raw.overtime) tags.push('Overtime');
+    flow = `<a href="#${gameSlug(g)}">Scoreboard →</a>`;
+  }
   if (g.sport === 'basketball' && g.winner) {
     const top = g.box ? Object.entries(g.box).sort((a, b) => (b[1].points || 0) - (a[1].points || 0))[0] : null;
     if (top) tags.push(`Top scorer: ${esc(top[0])}, ${top[1].points}`);
@@ -188,8 +204,8 @@ function viewPlayer(slug) {
       <p class="mut" style="margin:0">of ${bb.of} in points per game</p>
       <div class="trio"><div><b>${S.ppg(bb).toFixed(1)}</b><span class="mut">pts / game</span></div><div><b>${bb.fga ? Math.round(100 * bb.fgm / bb.fga) + '%' : '—'}</b><span class="mut">FG %</span></div><div><b>${bb.best}</b><span class="mut">best game</span></div></div></article>` : '',
     rl ? `<article class="sport c-rocketleague"><div style="display:flex;justify-content:space-between;gap:12px"><h2>Rocket League</h2><span class="place">#${rl.rank}</span></div>
-      <p class="mut" style="margin:0">of ${rl.of}</p>
-      <div class="trio"><div><b>${rec(rl)}</b><span class="mut">record</span></div><div><b>${signed(rl.pf - rl.pa)}</b><span class="mut">goal diff</span></div><div><b>${pctTxt(rl)}</b><span class="mut">win rate</span></div></div></article>`
+      <p class="mut" style="margin:0">of ${rl.of} by avg score · ${rec(rl)}${rl.mvps ? ` · ${rl.mvps} MVP${rl.mvps > 1 ? 's' : ''}` : ''}</p>
+      <div class="trio"><div><b>${S.avgScore(rl).toFixed(0)}</b><span class="mut">avg score</span></div><div><b>${rl.goals}</b><span class="mut">goals</span></div><div><b>${rl.saves}</b><span class="mut">saves</span></div></div></article>`
     : `<article class="sport c-rocketleague"><h2>Rocket League</h2><p class="mut" style="margin:0">No games logged yet.</p><div class="trio"><div><b>—</b><span class="mut">record</span></div><div><b>—</b><span class="mut">goal diff</span></div><div><b>—</b><span class="mut">rank</span></div></div></article>`
   ].join('');
   const h2h = Object.entries(p.h2h).sort((a, b) => (b[1].w + b[1].l) - (a[1].w + a[1].l) || a[0].localeCompare(b[0]));
@@ -198,7 +214,7 @@ function viewPlayer(slug) {
     return `<tr><th scope="row" style="font-weight:600">${plink(o)}</th><td class="num"><b>${h.w}–${h.l}</b></td><td>${edge}</td><td class="num mut hide-sm">${S.fmtDate(h.last)}</td></tr>`;
   }).join('');
   const recent = p.results.slice(-8).reverse().map((r) => {
-    const g = r.g, link = g.sport === 'basketball' ? `#${gameSlug(g)}` : '#matches';
+    const g = r.g, link = g.sport === 'pickleball' ? '#matches' : `#${gameSlug(g)}`;
     return `<a class="game" href="${link}" style="text-decoration:none"><span class="wl ${r.won ? 'w' : 'l'}">${r.won ? 'W' : 'L'}</span>
       <span class="who"><span style="display:block;font-weight:600">${r.team.length > 1 ? 'with ' + esc(r.team.filter((n) => n !== p.name).join(', ')) + ' ' : ''}vs ${esc(r.opp.join(', '))}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${esc(g.stage || 'game ' + g.num)} · ${S.fmtDate(g.date)}</span></span>
       <span class="sc">${r.mine}–${r.theirs}</span></a>`;
@@ -242,6 +258,7 @@ function analyse(g) {
 function viewGame(slug) {
   const g = D.games.find((x) => gameSlug(x) === slug);
   if (!g) return notFound();
+  if (g.sport === 'rocketleague') return viewRLGame(g);
   const names = ['Blue', 'Orange'], cols = ['var(--blue)', 'var(--orange)'];
   const roster = (i) => g.teams[i].map((n) => plink(n)).join(', ');
   const w = g.winner - 1;
@@ -295,6 +312,40 @@ function viewGame(slug) {
   return `<section class="fade">${head}${flow}<h2 style="margin:32px 0 0">Box score</h2><div class="row" style="margin-top:12px">${box}</div>
     ${others ? `<div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mut">Same night:</span> ${others}</div>` : ''}</section>`;
 }
+/* ---------- One Rocket League game ---------- */
+function viewRLGame(g) {
+  const names = ['Blue', 'Orange'], w = g.winner - 1, box = g.box || {};
+  const deep = Object.values(box).some((b) => typeof b.boost_avg === 'number');
+  const mvp = Object.entries(box).find(([, b]) => b.mvp);
+  const mins = g.raw.duration_s ? `${Math.floor(g.raw.duration_s / 60)}:${String(g.raw.duration_s % 60).padStart(2, '0')}` : '';
+  const head = `<a class="back" href="#matches">← All matches</a>
+    <div class="hero"><div><p class="kick mut">Rocket League · ${S.fmtDate(g.date)} · game ${g.num}${g.raw.overtime ? ' · overtime' : ''}${g.raw.map ? ' · ' + esc(g.raw.map) : ''}</p>
+      <h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
+      <div class="stats">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
+  const tiles = `<div class="tiles">
+    ${mvp ? `<div class="tile"><b>${esc(mvp[0])}</b><span>MVP</span></div>` : ''}
+    ${(() => { const r = Object.entries(box).sort((a, b) => (b[1].goals || 0) - (a[1].goals || 0)); const top = r[0]; return top && top[1].goals && !(r[1] && r[1][1].goals === top[1].goals) ? `<div class="tile"><b>${esc(top[0])}</b><span>most goals (${top[1].goals})</span></div>` : ''; })()}
+    ${(() => { const r = Object.entries(box).sort((a, b) => (b[1].saves || 0) - (a[1].saves || 0)); const top = r[0]; return top && top[1].saves && !(r[1] && r[1][1].saves === top[1].saves) ? `<div class="tile"><b>${esc(top[0])}</b><span>most saves (${top[1].saves})</span></div>` : ''; })()}
+    ${mins ? `<div class="tile"><b>${mins}</b><span>game length</span></div>` : ''}
+    <div class="tile"><b>${[0, 1].map((i) => g.teams[i].length).join('v')}</b><span>players at the end</span></div></div>`;
+  const cols = deep ? ['Score', 'G', 'A', 'Sv', 'Sh', 'Demos', 'Boost'] : ['Score', 'G', 'A', 'Sv', 'Sh'];
+  const tables = [0, 1].map((t) => {
+    const rows = g.teams[t].slice().sort((a, b) => ((box[b] || {}).score || 0) - ((box[a] || {}).score || 0)).map((n) => {
+      const b = box[n] || {};
+      const vals = [b.score, b.goals, b.assists, b.saves, b.shots].concat(deep ? [b.demos, b.boost_avg] : []);
+      return `<tr><th scope="row" style="font-weight:600">${plink(n)}${b.mvp ? ' <span class="chip" style="background:var(--gold);color:#1B1D22;padding:3px 8px;font-size:11px">MVP</span>' : ''}<div class="mut" style="font-size:12px;font-weight:400">${esc(b.gamertag || '')}</div></th>${vals.map((v, i) => `<td class="num${i > 4 ? ' hide-sm' : ''}">${i === 0 ? `<b>${v ?? '—'}</b>` : (v ?? '—')}</td>`).join('')}</tr>`;
+    }).join('');
+    return `<section class="card main-col" style="flex:1 1 440px"><h2><i class="sw" style="background:${t ? 'var(--orange)' : 'var(--blue)'}"></i>${names[t]} · ${g.score[t]}</h2>
+      <div class="scroll"><table style="margin-top:8px"><thead><tr><th scope="col" style="width:34%">Player</th>${cols.map((c, i) => `<th scope="col" class="num${i > 4 ? ' hide-sm' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }).join('');
+  const link = g.raw.ballchasing_id ? `<a class="card" href="${esc(g.raw.link)}" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;text-decoration:none;font-weight:700;font-size:18px">Watch the 3D replay and full stats on ballchasing.com<span aria-hidden="true">↗</span></a>` : '';
+  const others = D.games.filter((x) => x.session === g.session && x !== g && x.winner)
+    .map((x) => `<a class="chip c-muted" href="#${gameSlug(x)}" style="text-decoration:none;min-height:44px">Game ${x.num} · ${x.score[0]}–${x.score[1]}</a>`).join(' ');
+  return `<section class="fade">${head}${tiles}<div class="row">${tables}</div>${link}
+    <p class="mut" style="font-size:14px;margin-top:16px">G goals · A assists · Sv saves · Sh shots${deep ? ' · Boost = average boost held' : ''}</p>
+    ${others ? `<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mut">Same night:</span> ${others}</div>` : ''}</section>`;
+}
+
 let flowObs = null;
 function drawFlow(a, run) {
   const svg = document.getElementById('flow');

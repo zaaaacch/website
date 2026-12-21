@@ -1,0 +1,177 @@
+"""Uploads Rocket League replays to ballchasing.com and turns them into
+Rocket League sessions in ../games.json.
+
+  python ballchasing_sync.py setkey     save your ballchasing upload key (asked for, never shown)
+  python ballchasing_sync.py            upload new replays, fetch stats, rebuild Rocket League in games.json
+  python ballchasing_sync.py --dry-run  show what would be uploaded, change nothing
+
+The key is kept in %USERPROFILE%\\.ballchasing_key, outside the repo.
+Gamertag -> name mapping lives in rl_players.json (next to this script).
+Uploads are unlisted: only people with a replay's link can see it.
+"""
+import getpass, glob, json, os, sys, time, urllib.error, urllib.request, uuid
+from collections import defaultdict
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAMES = os.path.join(HERE, '..', 'games.json')
+UPLOADS = os.path.join(HERE, 'ballchasing_uploads.json')   # replay file name -> ballchasing id
+CACHE = os.path.join(HERE, 'cache')                         # raw ballchasing JSON, not committed
+PLAYERS = os.path.join(HERE, 'rl_players.json')
+KEYFILE = os.path.join(os.path.expanduser('~'), '.ballchasing_key')
+DEMOS = [os.path.join(os.path.expanduser('~'), 'Documents', 'My Games', 'Rocket League', 'TAGame', d) for d in ('Demos', 'DemosEpic')]
+API = 'https://ballchasing.com/api'
+VISIBILITY = 'unlisted'
+
+
+def load(path, default):
+    try:
+        with open(path, encoding='utf-8') as f: return json.load(f)
+    except FileNotFoundError: return default
+
+
+def save(path, data):
+    with open(path, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2, ensure_ascii=False); f.write('\n')
+
+
+def key():
+    k = os.environ.get('BALLCHASING_API_KEY') or (open(KEYFILE).read().strip() if os.path.exists(KEYFILE) else '')
+    if not k: sys.exit('No ballchasing key yet. Run:  python ballchasing_sync.py setkey')
+    return k
+
+
+def call(method, url, k, body=None, ctype=None):
+    for attempt in range(6):
+        req = urllib.request.Request(url, data=body, method=method, headers={'Authorization': k, 'User-Agent': 'skibidi-stats-sync'})
+        if ctype: req.add_header('Content-Type', ctype)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r: return r.status, json.loads(r.read() or b'{}')
+        except urllib.error.HTTPError as e:
+            data = json.loads(e.read() or b'{}') if e.headers.get('Content-Type', '').startswith('application/json') else {}
+            if e.code == 429: time.sleep(2 + attempt * 3); continue
+            return e.code, data
+    return 429, {}
+
+
+def upload(path, k):
+    boundary = uuid.uuid4().hex
+    with open(path, 'rb') as f: data = f.read()
+    body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{os.path.basename(path)}"\r\n'
+            'Content-Type: application/octet-stream\r\n\r\n').encode() + data + f'\r\n--{boundary}--\r\n'.encode()
+    code, res = call('POST', f'{API}/v2/upload?visibility={VISIBILITY}', k, body, f'multipart/form-data; boundary={boundary}')
+    if code in (201, 409) and res.get('id'): return res['id'], code == 409
+    raise RuntimeError(f'upload of {os.path.basename(path)} failed: HTTP {code} {res}')
+
+
+def fetch(rid, k):
+    p = os.path.join(CACHE, f'{rid}.json')
+    if os.path.exists(p):
+        d = load(p, None)
+        if d and d.get('status') == 'ok': return d
+    for _ in range(20):
+        code, d = call('GET', f'{API}/replays/{rid}', k)
+        if code == 200 and d.get('status') == 'ok':
+            os.makedirs(CACHE, exist_ok=True); save(p, d); return d
+        if code == 200 and d.get('status') == 'failed': raise RuntimeError(f'ballchasing could not parse replay {rid}')
+        time.sleep(3)
+    raise RuntimeError(f'replay {rid} still processing; run the script again in a minute')
+
+
+def to_game(d, names):
+    lookup = {k.lower(): v for k, v in names.items() if not k.startswith('_')}
+    unknown = {}
+    def who(p):
+        tag = p.get('name') or '?'
+        n = lookup.get(tag.lower())
+        if n and n != '?': return n
+        return unknown.setdefault(tag, f'Unknown ({tag})')
+    teams, box, goals = [[], []], {}, []
+    for i, side in enumerate(('blue', 'orange')):
+        t = d.get(side, {})
+        goals.append(t.get('stats', {}).get('core', {}).get('goals', 0))
+        for p in t.get('players', []):
+            n, s = who(p), p.get('stats', {})
+            secs = max(0, (p.get('end_time') or 0) - (p.get('start_time') or 0))
+            if n in box:  # same person listed twice (rejoined): keep the longer stint
+                if secs <= box[n]['seconds']: continue
+                teams[box[n]['_team']].remove(n)
+            c, b, m, dm = s.get('core', {}), s.get('boost', {}), s.get('movement', {}), s.get('demo', {})
+            box[n] = {'_team': i, 'gamertag': p.get('name'), 'goals': c.get('goals', 0), 'assists': c.get('assists', 0),
+                      'saves': c.get('saves', 0), 'shots': c.get('shots', 0), 'score': c.get('score', 0), 'mvp': bool(p.get('mvp') or c.get('mvp')),
+                      'demos': dm.get('inflicted', 0), 'demos_taken': dm.get('taken', 0),
+                      'boost_avg': round(b.get('avg_amount', 0), 1), 'boost_stolen': b.get('amount_stolen', 0),
+                      'supersonic_s': round(m.get('time_supersonic_speed', 0), 1), 'avg_speed': m.get('avg_speed', 0), 'seconds': round(secs)}
+            teams[i].append(n)
+    for v in box.values(): v.pop('_team')
+    return {
+        'teams': teams, 'score': goals, 'winner': 1 if goals[0] > goals[1] else 2,
+        'status': 'played', 'include_in_scoring': True, 'stage': '',
+        'overtime': bool(d.get('overtime')), 'duration_s': d.get('duration'), 'map': d.get('map_name'),
+        'ballchasing_id': d['id'], 'link': f"https://ballchasing.com/replay/{d['id']}", 'played_at': d.get('date'),
+        'players': box, 'score_source': 'ballchasing.com'
+    }, sorted(unknown)
+
+
+def night_of(iso):
+    """Session date in Eastern time; games before 6am count as the previous night."""
+    from datetime import datetime, timedelta, timezone
+    if not iso: return ''
+    t = datetime.fromisoformat(iso.replace('Z', '+00:00'))
+    try:
+        from zoneinfo import ZoneInfo
+        t = t.astimezone(ZoneInfo('America/New_York'))
+    except Exception:  # no tz database on this PC: EST/EDT by month
+        t = t.astimezone(timezone(timedelta(hours=-4 if 3 < t.month < 11 else -5)))
+    return (t - timedelta(hours=6)).date().isoformat()
+
+
+def rebuild(k):
+    names = load(PLAYERS, {})
+    ups = load(UPLOADS, {})
+    games, unknown = [], set()
+    for rid in sorted(set(ups.values())):
+        g, u = to_game(fetch(rid, k), names)
+        games.append(g); unknown.update(u)
+    by_day = defaultdict(list)
+    for g in games: by_day[night_of(g['played_at'])].append(g)
+    log = load(GAMES, None)
+    log['sessions'] = [s for s in log['sessions'] if not (s.get('sport') == 'rocketleague' and s.get('source') == 'ballchasing')]
+    for day, gs in sorted(by_day.items()):
+        gs.sort(key=lambda g: g['played_at'] or '')
+        for i, g in enumerate(gs): g['game'] = i + 1
+        log['sessions'].append({'id': f'{day}-rocketleague-01', 'date': day, 'sport': 'rocketleague', 'source': 'ballchasing',
+                                'format': 'Private matches, mixed teams', 'games': gs})
+    log['sessions'].sort(key=lambda s: s['date'])
+    save(GAMES, log)
+    print(f'games.json: {len(games)} Rocket League games in {len(by_day)} session(s)')
+    if unknown: print('Gamertags not in rl_players.json (shown as Unknown):', ', '.join(sorted(unknown)))
+
+
+def main():
+    if sys.argv[1:2] == ['setkey']:
+        k = getpass.getpass('Paste your ballchasing upload key (it will not show): ').strip()
+        code, me = call('GET', f'{API}/', k)
+        if code != 200: sys.exit(f'ballchasing rejected that key (HTTP {code}). Nothing saved.')
+        with open(KEYFILE, 'w') as f: f.write(k)
+        print(f"Key saved for ballchasing account '{me.get('name') or me.get('steam_name') or '?'}'.")
+        return
+    dry = '--dry-run' in sys.argv
+    ups = load(UPLOADS, {})
+    files = sorted(f for d in DEMOS for f in glob.glob(os.path.join(d, '*.replay')))
+    new = [f for f in files if os.path.basename(f) not in ups]
+    print(f'{len(files)} replays on this PC, {len(new)} not uploaded yet')
+    if dry:
+        for f in new: print('  would upload', os.path.basename(f))
+        return
+    k = key()
+    for f in new:
+        rid, dup = upload(f, k)
+        ups[os.path.basename(f)] = rid
+        save(UPLOADS, ups)
+        print(f"  {'already on ballchasing' if dup else 'uploaded'}: {os.path.basename(f)} -> {rid}")
+        time.sleep(0.6)
+    rebuild(k)
+    print('Next: python ../check_games.py ../games.json, then commit and push.')
+
+
+if __name__ == '__main__':
+    main()

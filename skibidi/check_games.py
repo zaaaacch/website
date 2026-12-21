@@ -61,6 +61,14 @@ for s in sessions:
                 k = tuple(sorted(teams[i]))
                 rr[k][0 if g["winner"] == i + 1 else 1] += 1
                 rr[k][2] += g["score"][i] - g["score"][1 - i]
+        if s.get("sport") == "rocketleague" and status == "played" and g.get("players"):
+            box = g["players"]
+            for i in (0, 1):
+                gl = sum((box.get(n) or {}).get("goals", 0) for n in teams[i])
+                if gl != g["score"][i]: warn(f"{where(g)}: team {i + 1} players' goals add to {gl}, score says {g['score'][i]} (someone who left may have scored)")
+            for n in teams[0] + teams[1]:
+                if n not in box: err(f"{where(g)}: no stats line for {n}")
+            if sum(1 for b in box.values() if b.get("mvp")) > 1: err(f"{where(g)}: more than one MVP")
         if s.get("sport") == "basketball" and status == "played":
             box = g.get("players") or {}
             for n in teams[0] + teams[1]:
