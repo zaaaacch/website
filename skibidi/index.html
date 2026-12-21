@@ -159,9 +159,34 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .mchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mchips::-webkit-scrollbar{display:none}.mchip{flex:0 0 auto}}
 .flowwrap{position:relative}
 #flow{display:block;touch-action:pan-y;cursor:crosshair;border-radius:12px}#flow:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
-.flowtip{position:absolute;pointer-events:none;background:#1B1D22;color:#ECEEE8;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 10px 30px -10px rgba(0,0,0,.55);white-space:nowrap;z-index:2}
+.flowtip{position:absolute;pointer-events:none;background:#1B1D22;color:#ECEEE8;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 10px 30px -10px rgba(0,0,0,.55);width:max-content;max-width:min(300px,100%);z-index:2}
 .flowtip .sw{margin-right:6px}.ft-score{font-weight:800;font-size:18px;margin-top:2px}.ft-note{font-size:12px;opacity:.75;margin-top:2px}
 .flowhint{font-size:13px;margin:10px 0 0}
+.form{display:inline-flex;gap:4px;vertical-align:middle}.form i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor;display:block}.form i.w{background:currentColor}
+td .form{color:var(--link)}
+.dl{font-size:11px;font-weight:700;margin-left:5px;white-space:nowrap}.dl.up,.upc{color:light-dark(#1E7A3C,#7FD69A)}.dl.dn,.dnc{color:var(--lossInk)}
+.rtc{white-space:nowrap}.rt{display:inline-flex;align-items:baseline}.spark{width:56px;height:18px;margin-left:8px;vertical-align:middle;color:var(--link);opacity:.8}
+.pform{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--link)}.pform .mut{color:var(--mut)}
+.cfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid currentColor;border-color:color-mix(in srgb,currentColor 22%,transparent);font-size:14px}
+.cfoot b{font-size:18px}.sport .cfoot .dl{color:inherit;opacity:.85}
+.rstats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}.rstats div{background:var(--soft);border-radius:16px;padding:14px}.rstats b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}.rstats span{font-size:13px}
+#rchart{display:block;touch-action:pan-y;cursor:crosshair;border-radius:12px}#rchart:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.recap{list-style:none;margin:12px 0 0;padding:2px 0 2px 14px;border-left:3px solid var(--line);font-size:14px;line-height:1.55;color:var(--mut)}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-top:14px}
+.rec{background:var(--soft);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.rlab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}.rval{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.rholders{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:15px}.rholders>span.rwho{font-weight:700}.rwhen{display:block;font-size:13px;color:var(--mut);margin-top:-4px}.rmore{font-size:13px}
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px;margin-top:14px}
+.award{border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:3px;background:var(--card)}
+.award.c-pickleball{background:var(--blue);color:#fff}.award.c-basketball{background:var(--orange);color:#1B1D22}.award.c-rocketleague{background:var(--lav);color:#1B1D22}
+.award a{color:inherit}.award a:hover{color:inherit;opacity:.8}
+.atitle{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.8}.awho{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:4px}.aval{font-weight:600}.adesc{font-size:13px;opacity:.75;margin-top:6px}
+.award-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:20px}
+.otd{margin-top:20px;border:2px solid var(--gold)}
+@media(max-width:600px){.awards,.award-strip{grid-template-columns:1fr 1fr;gap:10px}.award{padding:14px}.awho{font-size:19px}.aval{font-size:14px}.adesc{font-size:12px}.recs{grid-template-columns:1fr 1fr;gap:10px}.rec{padding:14px}.rval{font-size:18px}.rholders{font-size:14px}
+.rstats{grid-template-columns:repeat(3,1fr)}.rstats div:nth-child(n+4){grid-column:span 1}.rstats b{font-size:20px}.spark{display:none}
+nav.main{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%}nav.main a{padding:10px 2px;justify-content:center;font-size:15px;white-space:nowrap}nav.main .lg{display:none}}
+@media(min-width:601px){nav.main .sh{display:none}}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -183,15 +208,17 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <header class="top">
 <a class="logo" href="#leaderboards">skibidi<span>.</span>stats</a>
 <nav class="main" aria-label="Main">
-<a href="#leaderboards" data-nav="leaderboards">Leaderboards</a>
+<a href="#leaderboards" data-nav="leaderboards" aria-label="Leaderboards"><span class="lg">Leaderboards</span><span class="sh" aria-hidden="true">Standings</span></a>
 <a href="#matches" data-nav="matches">Matches</a>
 <a href="#players" data-nav="players">Players</a>
+<a href="#records" data-nav="records">Records</a>
 </nav>
 </header>
 <main id="view"><p class="kick">Loading the stats…</p></main>
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="app.js?v=28"></script>
+<script src="insights.js?v=1"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

@@ -54,3 +54,11 @@ Same session/game shape with sport "rocketleague"; score = goals. The leaderboar
 4. `python check_games.py`, then commit games.json, tools/rl_players.json and tools/ballchasing_uploads.json and push.
 
 The key lives in %USERPROFILE%\.ballchasing_key (set it with `python tools/ballchasing_sync.py setkey`). Never commit it. tools/cache/ is gitignored.
+
+## Ratings, records, awards, streaks and recaps
+
+All of these are worked out in `insights.js` from games.json every time the page loads, so there is nothing to update by hand. Log the games as usual and they update themselves.
+
+- Ratings are Elo, one ladder per sport. Everyone starts at 1000 and K is 32, with bigger wins counting a bit more. To tune them, change `START` or `K` at the top of insights.js.
+- Awards need at least 40% as many games as whoever played the most (`MIN_AWARD_SHARE`).
+- "On this day" shows up on the Records page only when an earlier year has a session on today's date.
