@@ -1,0 +1,47 @@
+# Updating skibidi.stats
+
+Every page (leaderboards, matches, brackets, player pages, badges, game breakdowns) is computed in the browser from **games.json**. To add games, change only games.json. Never hand-edit numbers in app.js or index.html.
+
+Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibidi/` folder of the github.com/zaaaacch/website repo (branch main).
+
+## Steps
+1. `git pull` in the website repo. `skibidi/games.json` there is the source of truth.
+2. Append a new session to `sessions` (newest last). Don't edit old sessions unless a score is being corrected.
+3. Run `python check_games.py games.json` from `skibidi/`. Fix every ERROR; look at every WARN (a WARN about two similar names is almost always a typo).
+4. Commit and push only `skibidi/games.json`. Pages redeploys in a minute or two; friends just refresh.
+5. If app.js, stats.js or index.html change, bump the `?v=` number on their script tags in index.html so browsers load the new code.
+
+## Session shape
+```json
+{
+  "id": "2026-12-27-pickleball-01",        // date-sport-NN, unique
+  "date": "2026-12-27",
+  "sport": "pickleball",                    // pickleball | basketball | rocketleague
+  "format": "Doubles round robin and playoffs",
+  "teams": [["Jack","Liam"], ["Ian","Dylan"]],   // default teams for games that don't list their own
+  "games": [ ... ],
+  "round_robin": [ {"seed":1,"team":["Jack","Liam"],"wins":4,"losses":0,"differential":23} ],  // optional
+  "champions": ["Jack","Liam"],             // optional, must match the final's winner
+  "runners_up": ["Ian","Dylan"]             // optional, else taken from the final
+}
+```
+
+## Game shape
+```json
+{ "game": 1, "stage": "round robin", "teams": [["A","B"],["C","D"]], "winner": 1, "score": [11, 6],
+  "status": "played", "include_in_scoring": true }
+```
+- `game` numbers are unique within a session; winner is 1 or 2 (1-based).
+- `stage`: round robin | play-in | semifinal | final | scrimmage | pickup. Play-in, semifinal and final feed the bracket.
+- `status`: played | forfeit | skipped. Forfeits and skipped games never count.
+- Scrimmages and pickup games: `"include_in_scoring": false, "counts_for_individual_stats": true` (count for players, not the round robin table).
+- Outsiders: name them "Unknown opponent 1", "Unknown opponent 2". They never appear as players.
+- A round robin game that doubled as the play-in: keep stage "round robin" and put "play-in" in its `note`.
+- A score worked out rather than recorded: say so in `score_source` (any text containing "inferred") and the site labels it "Score estimated".
+
+## Basketball extras
+- `players`: `{ "Name": {"points", "fgm", "fga", "one_made", "one_attempted", "two_made", "two_attempted"} }`. Points must add up to the team score.
+- `events` (optional shot log, in order): `{"shot", "player", "team" (1|2), "value" (1|2), "made", "score_after": [a, b]}`. With events, the game gets the score-flow chart, runs, lead changes and largest leads. Without them, just the box score.
+
+## Rocket League
+Same session/game shape with sport "rocketleague"; score = goals. The leaderboard tab, player cards and Matches list switch on by themselves once the first Rocket League game is in games.json.

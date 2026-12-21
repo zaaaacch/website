@@ -1,0 +1,360 @@
+{
+const $view = document.getElementById('view');
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = window.Stats;
+let D = null;
+let boardSport = 'pickleball';
+try { boardSport = localStorage.getItem('crew-board') || 'pickleball'; } catch (e) {}
+
+const SPORT_NAMES = { pickleball: 'Pickleball', basketball: 'Basketball', rocketleague: 'Rocket League' };
+const chip = (sport) => `<span class="chip c-${esc(sport)}">${esc(SPORT_NAMES[sport] || sport)}</span>`;
+const rec = (s) => `${s.w}–${s.l}`;
+const pctTxt = (s) => (s.w + s.l ? (s.w / (s.w + s.l)).toFixed(3).replace(/^0/, '') : '—');
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+const plink = (n) => {
+  const p = D.players[n];
+  if (!p) return esc(n);
+  return `<a href="#player-${esc(p.slug)}">${esc(n)}</a>`;
+};
+const teamTxt = (team, linked) => team.map((n) => (linked ? plink(n) : esc(n))).join(' & ');
+const gameSlug = (g) => `game-${g.session.id}-${g.num}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+const hasFlow = (g) => g.sport === 'basketball' && Array.isArray(g.raw.events) && g.raw.events.length > 0;
+
+/* ---------- Leaderboards ---------- */
+function viewBoards() {
+  const tabs = ['pickleball', 'basketball', 'rocketleague'].map((k) =>
+    `<button class="pill" data-board="${k}" aria-pressed="${k === boardSport}">${SPORT_NAMES[k]}${!D.boards[k].length ? '<span class="soon">soon</span>' : ''}</button>`).join('');
+  let body = '';
+  const diffWord = boardSport === 'rocketleague' ? 'goal diff' : 'point diff';
+  if (!D.boards[boardSport].length) {
+    body = `<div class="card empty" style="margin-top:24px"><h2>No ${SPORT_NAMES[boardSport]} games yet</h2><p>Once the first matches are logged, standings show up here.</p></div>`;
+  } else {
+    const list = D.boards[boardSport];
+    const podium = list.slice(0, 3).map((r, i) => {
+      const line = boardSport !== 'basketball'
+        ? `${rec(r.s)} · ${signed(r.s.pf - r.s.pa)} ${diffWord}`
+        : `${S.ppg(r.s).toFixed(1)} pts a game · ${rec(r.s)}`;
+      return `<a class="podium ${i === 0 ? 'first' : ''}" href="#player-${esc(r.p.slug)}">
+        <div class="top"><span class="av">${esc(r.p.initials)}</span><span class="place">${['1st', '2nd', '3rd'][i]}</span></div>
+        <div style="margin-top:auto"><div class="big">${esc(r.p.name)}</div><div style="margin-top:6px;opacity:.85">${line}</div></div></a>`;
+    }).join('');
+    const head = boardSport !== 'basketball'
+      ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Record</th><th scope="col" class="num">Win %</th><th scope="col" class="num hide-sm">${boardSport === 'rocketleague' ? 'Goals' : 'Points'}</th><th scope="col" class="num">Diff</th><th scope="col" class="num hide-sm">Titles</th>`
+      : `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Pts / game</th><th scope="col" class="num">FG %</th><th scope="col" class="num hide-sm">1s</th><th scope="col" class="num hide-sm">2s</th><th scope="col" class="num">Record</th>`;
+    const rows = list.map((r, i) => {
+      const s = r.s, who = `<a class="pl" href="#player-${esc(r.p.slug)}"><span class="av sm">${esc(r.p.initials)}</span>${esc(r.p.name)}</a>`;
+      if (boardSport !== 'basketball') {
+        const titles = r.p.titles.filter((t) => t.sport === boardSport).length;
+        return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num"><b>${rec(s)}</b></td><td class="num">${pctTxt(s)}</td><td class="num hide-sm">${s.pf}–${s.pa}</td><td class="num">${signed(s.pf - s.pa)}</td><td class="num hide-sm">${titles || ''}</td></tr>`;
+      }
+      return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num"><b>${S.ppg(s).toFixed(1)}</b></td><td class="num">${s.fga ? Math.round(100 * s.fgm / s.fga) + '%' : '—'}</td><td class="num hide-sm">${s.oneM}/${s.oneA}</td><td class="num hide-sm">${s.twoM}/${s.twoA}</td><td class="num">${rec(s)}</td></tr>`;
+    }).join('');
+    const note = boardSport !== 'basketball'
+      ? 'Every game played: round robin, playoffs and scrimmages. Forfeits don\'t count.'
+      : 'Ranked by points per game. FG % and 1s/2s come from the shot logs (games 2–4 on Dec 15).';
+    body = `<div class="grid3">${podium}</div>
+    <div class="row"><section class="card main-col"><h2>${SPORT_NAMES[boardSport]} standings</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${note}</p>
+    <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>
+    <aside class="side-col">${sideChamps()}${sideRecent()}</aside></div>`;
+  }
+  return `<section class="fade"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
+    <div><p class="kick">${D.sessions.length} sessions · ${D.games.filter((g) => g.counted).length} counted games</p><h1>Who's on top</h1></div>
+    <div class="pills" role="group" aria-label="Sport">${tabs}</div></div>${body}</section>`;
+}
+function sideChamps() {
+  const s = D.sessions.filter((x) => x.champions).slice().reverse();
+  return `<section class="hero" style="display:block;padding:26px"><p class="kick mut" style="color:#A9ADA4">Tournament champions</p>
+    ${s.map((x) => `<div style="padding:14px 0;border-bottom:1px solid #33363C"><div class="big" style="font-size:24px">${x.champions.map((n) => `<a href="#player-${esc(D.players[n].slug)}" style="color:#ECEEE8;text-decoration:none">${esc(n)}</a>`).join(' & ')}</div><div style="font-size:14px;color:#D3D6CE;margin-top:4px">${esc(SPORT_NAMES[x.sport])} · ${S.fmtDate(x.date)}</div></div>`).join('')}</section>`;
+}
+function sideRecent() {
+  const g = D.games.filter((x) => x.sport === 'basketball' && x.counted).slice(-4).reverse();
+  if (!g.length) return '';
+  return `<section class="card"><h2>Basketball breakdowns</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Score flow, runs and box score for each game.</p>
+    ${g.map((x) => `<a class="game" href="#${gameSlug(x)}" style="text-decoration:none"><span class="who"><b>Game ${x.num}</b> <span class="mut">· ${S.fmtDate(x.date)}</span></span><span class="sc">${x.score[0]}–${x.score[1]}</span><span aria-hidden="true">→</span></a>`).join('')}</section>`;
+}
+
+/* ---------- Matches ---------- */
+const sessTab = {};
+const PLAYOFF = ['play-in', 'quarterfinal', 'semifinal', 'final'];
+const groupOf = (g) => (g.stage === 'round robin' ? 'rr' : PLAYOFF.includes(g.stage) ? 'po' : 'other');
+const teamKey = (t) => t.slice().sort().join('|');
+function matchRow(g) {
+  const tags = [];
+  if (g.stage) tags.push(esc(g.stage.charAt(0).toUpperCase() + g.stage.slice(1)));
+  if (g.status === 'forfeit') tags.push('Forfeit · not counted');
+  else if (g.status === 'skipped') tags.push('Not played');
+  else if (!g.counted) tags.push('Not counted');
+  else if (g.raw.include_in_scoring === false) tags.push('Counts toward player stats, not standings');
+  if (g.raw.score_source && /infer/i.test(g.raw.score_source)) tags.push('Score estimated');
+  if (g.raw.note && g.status !== 'skipped' && g.stage !== 'scrimmage') tags.push(esc(g.raw.note));
+  if (g.raw.format) tags.push(esc(g.raw.format));
+  let flow = '';
+  if (g.sport === 'basketball' && g.winner) {
+    const top = g.box ? Object.entries(g.box).sort((a, b) => (b[1].points || 0) - (a[1].points || 0))[0] : null;
+    if (top) tags.push(`Top scorer: ${esc(top[0])}, ${top[1].points}`);
+    flow = `<a href="#${gameSlug(g)}">${hasFlow(g) ? 'Game breakdown →' : 'Box score →'}</a>`;
+  }
+  const w = g.winner, sc = g.score || ['–', '–'];
+  return `<div class="match"><span class="t ${w === 1 ? 'win' : w ? 'lose' : ''}">${teamTxt(g.teams[0], true)}</span><span class="s ${w === 2 ? 'lose' : ''}">${esc(sc[0])}</span>
+    <span class="t ${w === 2 ? 'win' : w ? 'lose' : ''}">${teamTxt(g.teams[1], true)}</span><span class="s ${w === 1 ? 'lose' : ''}">${esc(sc[1])}</span>
+    <div class="meta"><span>Game ${g.num}</span>${tags.map((t) => `<span>· ${t}</span>`).join('')}${flow}</div></div>`;
+}
+function rrTable(s) {
+  if (!s.round_robin) return '';
+  return `<div class="scroll" style="margin:8px 0 4px"><table><thead><tr><th scope="col" style="width:12%">Seed</th><th scope="col">Team</th><th scope="col" class="num">W–L</th><th scope="col" class="num">Diff</th></tr></thead><tbody>
+    ${s.round_robin.map((r, i) => `<tr><td><b>${r.seed || i + 1}</b></td><th scope="row" style="font-weight:600">${teamTxt(r.team, true)}</th><td class="num">${r.wins}–${r.losses}</td><td class="num">${signed(r.differential)}</td></tr>`).join('')}</tbody></table></div>
+    ${s.round_robin_status === 'closed_early' ? '<p class="mut" style="margin:0 0 8px;font-size:14px">Round robin ended early, one game short.</p>' : ''}`;
+}
+function bracket(s, gs) {
+  const seed = {};
+  (s.round_robin || []).forEach((r, i) => { seed[teamKey(r.team)] = r.seed || i + 1; });
+  const playIn = gs.filter((g) => g.stage === 'play-in' || (g.stage === 'round robin' && /play-in/i.test(g.raw.note || '')));
+  const bySeed = (a, b) => Math.min(...a.teams.map((t) => seed[teamKey(t)] || 9)) - Math.min(...b.teams.map((t) => seed[teamKey(t)] || 9));
+  const semis = gs.filter((g) => g.stage === 'semifinal').sort(bySeed);
+  const fin = gs.filter((g) => g.stage === 'final');
+  const box = (g) => {
+    const side = (i) => {
+      const t = g.teams[i], win = g.winner === i + 1, sd = seed[teamKey(t)];
+      return `<div class="bk-team ${win ? 'win' : 'lose'}"><span class="bk-seed">${sd || ''}</span><span class="bk-name">${teamTxt(t, true)}</span><span class="bk-sc">${g.score ? esc(g.score[i]) : '–'}</span></div>`;
+    };
+    const tag = g.status === 'forfeit' ? 'Forfeit' : g.stage === 'round robin' ? 'Doubled as round robin game' : '';
+    return `<div class="bk-match">${side(0)}${side(1)}${tag ? `<div class="bk-tag">${tag}</div>` : ''}</div>`;
+  };
+  const cols = [];
+  if (playIn.length) cols.push(['Play-in', playIn.map(box).join('') + (semis.length > playIn.length ? '<div class="bk-match" aria-hidden="true" style="visibility:hidden">' + '<div class="bk-team">&nbsp;</div>'.repeat(2) + '</div>' : '')]);
+  if (semis.length) cols.push(['Semifinals', semis.map(box).join('')]);
+  if (fin.length) cols.push(['Final', fin.map(box).join('')]);
+  if (s.champions) cols.push(['Champions', `<div class="bk-champ"><span class="mut" style="font-size:13px;color:#5A4A12">Won it all</span><b>${teamTxt(s.champions, true)}</b></div>`]);
+  if (!cols.length) return '';
+  return `<div class="scroll"><div class="bracket" style="grid-template-columns:repeat(${cols.length},minmax(210px,1fr))">
+    ${cols.map(([h, body]) => `<div class="bk-col"><h3>${h}</h3><div class="bk-body">${body}</div></div>`).join('')}</div></div>`;
+}
+function viewMatches() {
+  const sessions = D.sessions.slice().reverse();
+  const out = sessions.map((s) => {
+    const gs = D.games.filter((g) => g.session === s);
+    const groups = { po: gs.filter((g) => groupOf(g) === 'po'), rr: gs.filter((g) => groupOf(g) === 'rr'), other: gs.filter((g) => groupOf(g) === 'other') };
+    const champs = s.champions ? `<span class="badge gold">Champions: ${teamTxt(s.champions, true)}</span>` : '';
+    const newest = (list) => list.slice().sort((a, b) => b.num - a.num).map(matchRow).join('');
+    let body;
+    if (!groups.po.length && !groups.rr.length) {
+      body = newest(gs);
+    } else {
+      const tabs = [['po', 'Playoffs', groups.po.length], ['rr', 'Round robin', groups.rr.length], ['other', s.games.some((g) => g.stage === 'scrimmage') ? 'Scrimmages & pickup' : 'Other games', groups.other.length], ['all', 'All games', gs.length]]
+        .filter((t) => t[2]);
+      const cur = tabs.some((t) => t[0] === sessTab[s.id]) ? sessTab[s.id] : tabs[0][0];
+      const bar = `<div class="pills" role="group" aria-label="Show games" style="display:inline-flex;margin:14px 0 4px;background:var(--soft)">${tabs.map(([k, label, n]) =>
+        `<button class="pill" data-stab="${esc(s.id)}|${k}" aria-pressed="${k === cur}">${label} <span class="soon">${n}</span></button>`).join('')}</div>`;
+      let inner = '';
+      if (cur === 'po') inner = bracket(s, gs) + `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Playoff game details</summary>${newest(groups.po)}</details>`;
+      else if (cur === 'rr') inner = rrTable(s) + newest(groups.rr);
+      else if (cur === 'other') inner = newest(groups.other);
+      else inner = newest(gs);
+      body = bar + inner;
+    }
+    return `<section class="card session"><div class="session-head"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${chip(s.sport)}<h2>${S.fmtDate(s.date)}</h2></div>${champs}</div>
+      <p class="mut" style="margin:8px 0 0">${esc(s.format || '')}</p>${body}</section>`;
+  }).join('');
+  return `<section class="fade"><p class="kick">Newest first · every game ever logged</p><h1>Matches</h1>${out}</section>`;
+}
+
+/* ---------- Players ---------- */
+function viewPlayers() {
+  const list = Object.values(D.players).sort((a, b) => b.titles.length - a.titles.length || (b.w / (b.w + b.l || 1)) - (a.w / (a.w + a.l || 1)));
+  const cards = list.map((p) => {
+    const pb = p.sports.pickleball, bb = p.sports.basketball;
+    return `<a class="pcard" href="#player-${esc(p.slug)}"><div style="display:flex;gap:14px;align-items:center"><span class="av">${esc(p.initials)}</span>
+      <div><div class="big" style="font-size:26px">${esc(p.name)}</div><div class="mut" style="font-size:14px;margin-top:4px">${rec(p)} overall${p.titles.length ? ` · ${p.titles.length} title${p.titles.length > 1 ? 's' : ''}` : ''}</div></div></div>
+      <div class="mini"><div><b>${pb ? '#' + pb.rank : '—'}</b><span>Pickleball${pb ? ' · ' + rec(pb) : ''}</span></div><div><b>${bb ? '#' + bb.rank : '—'}</b><span>Basketball${bb ? ' · ' + S.ppg(bb).toFixed(1) + ' ppg' : ''}</span></div></div></a>`;
+  }).join('');
+  return `<section class="fade"><p class="kick">${list.length} players · tap anyone for their page</p><h1>The Skibidi crew</h1><div class="grid3">${cards}</div></section>`;
+}
+
+/* ---------- One player ---------- */
+function viewPlayer(slug) {
+  const p = Object.values(D.players).find((x) => x.slug === slug);
+  if (!p) return notFound();
+  const pb = p.sports.pickleball, bb = p.sports.basketball, rl = p.sports.rocketleague;
+  const streak = (() => { const r = p.results; if (!r.length) return '—'; const last = r[r.length - 1].won; let n = 0; for (let i = r.length - 1; i >= 0 && r[i].won === last; i--) n++; return (last ? 'W' : 'L') + n; })();
+  const bestPartner = (() => {
+    const e = Object.entries(p.partners).filter(([, k]) => k.sport === 'pickleball' && k.w + k.l >= 2).sort((a, b) => (b[1].w / (b[1].w + b[1].l)) - (a[1].w / (a[1].w + a[1].l)) || b[1].w - a[1].w)[0];
+    return e ? { name: e[0], rec: `${e[1].w}–${e[1].l}` } : null;
+  })();
+  const cards = [
+    pb ? `<article class="sport c-pickleball"><div style="display:flex;justify-content:space-between;gap:12px"><h2>Pickleball</h2><span class="place">#${pb.rank}</span></div>
+      <p class="mut" style="margin:0">of ${pb.of}${(() => { const n = p.titles.filter((t) => t.sport === 'pickleball').length; return n ? ` · ${n} title${n > 1 ? 's' : ''}` : ''; })()}</p>
+      <div class="trio"><div><b>${rec(pb)}</b><span class="mut">record</span></div><div><b>${signed(pb.pf - pb.pa)}</b><span class="mut">point diff</span></div><div><b>${bestPartner ? esc(bestPartner.name) : '—'}</b><span class="mut">${bestPartner ? 'best partner, ' + bestPartner.rec : 'best partner'}</span></div></div></article>` : '',
+    bb ? `<article class="sport c-basketball"><div style="display:flex;justify-content:space-between;gap:12px"><h2>Basketball</h2><span class="place">#${bb.rank}</span></div>
+      <p class="mut" style="margin:0">of ${bb.of} in points per game</p>
+      <div class="trio"><div><b>${S.ppg(bb).toFixed(1)}</b><span class="mut">pts / game</span></div><div><b>${bb.fga ? Math.round(100 * bb.fgm / bb.fga) + '%' : '—'}</b><span class="mut">FG %</span></div><div><b>${bb.best}</b><span class="mut">best game</span></div></div></article>` : '',
+    rl ? `<article class="sport c-rocketleague"><div style="display:flex;justify-content:space-between;gap:12px"><h2>Rocket League</h2><span class="place">#${rl.rank}</span></div>
+      <p class="mut" style="margin:0">of ${rl.of}</p>
+      <div class="trio"><div><b>${rec(rl)}</b><span class="mut">record</span></div><div><b>${signed(rl.pf - rl.pa)}</b><span class="mut">goal diff</span></div><div><b>${pctTxt(rl)}</b><span class="mut">win rate</span></div></div></article>`
+    : `<article class="sport c-rocketleague"><h2>Rocket League</h2><p class="mut" style="margin:0">No games logged yet.</p><div class="trio"><div><b>—</b><span class="mut">record</span></div><div><b>—</b><span class="mut">goal diff</span></div><div><b>—</b><span class="mut">rank</span></div></div></article>`
+  ].join('');
+  const h2h = Object.entries(p.h2h).sort((a, b) => (b[1].w + b[1].l) - (a[1].w + a[1].l) || a[0].localeCompare(b[0]));
+  const h2hRows = h2h.map(([o, h]) => {
+    const edge = h.w > h.l ? `<span style="color:var(--link);font-weight:700">${esc(p.name)}</span>` : h.w < h.l ? `<span style="color:var(--lossInk);font-weight:700">${esc(o)}</span>` : '<span class="mut">Even</span>';
+    return `<tr><th scope="row" style="font-weight:600">${plink(o)}</th><td class="num"><b>${h.w}–${h.l}</b></td><td>${edge}</td><td class="num mut hide-sm">${S.fmtDate(h.last)}</td></tr>`;
+  }).join('');
+  const recent = p.results.slice(-8).reverse().map((r) => {
+    const g = r.g, link = g.sport === 'basketball' ? `#${gameSlug(g)}` : '#matches';
+    return `<a class="game" href="${link}" style="text-decoration:none"><span class="wl ${r.won ? 'w' : 'l'}">${r.won ? 'W' : 'L'}</span>
+      <span class="who"><span style="display:block;font-weight:600">${r.team.length > 1 ? 'with ' + esc(r.team.filter((n) => n !== p.name).join(', ')) + ' ' : ''}vs ${esc(r.opp.join(', '))}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${esc(g.stage || 'game ' + g.num)} · ${S.fmtDate(g.date)}</span></span>
+      <span class="sc">${r.mine}–${r.theirs}</span></a>`;
+  }).join('');
+  const badges = p.badges.length ? p.badges.map((b) => `<span class="badge ${b.kind}">${esc(b.text)}</span>`).join('') : '<span class="mut">None yet. Win something.</span>';
+  return `<section class="fade"><a class="back" href="#players">← All players</a>
+    <div class="hero"><div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><span class="av lg">${esc(p.initials)}</span>
+      <div><p class="kick mut">Plays ${(() => { const l = Object.keys(p.sports).map((k) => SPORT_NAMES[k]); return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]; })()}</p><h1 style="font-size:clamp(48px,8vw,96px)">${esc(p.name)}</h1></div></div>
+      <div class="stats"><div class="stat"><b>${rec(p)}</b><span class="mut">overall record</span></div><div class="stat"><b>${pctTxt(p)}</b><span class="mut">win rate</span></div><div class="stat"><b style="color:#8FB0FF">${streak}</b><span class="mut">current streak</span></div></div></div>
+    <div class="grid3" style="margin-top:20px">${cards}</div>
+    <div class="row"><section class="card main-col"><h2>Head-to-head</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${esc(p.name)}'s record against everyone they've played, all sports.</p>
+      <div class="scroll"><table><thead><tr><th scope="col" style="width:34%">Opponent</th><th scope="col" class="num">Record</th><th scope="col">Edge</th><th scope="col" class="num hide-sm">Last met</th></tr></thead><tbody>${h2hRows}</tbody></table></div></section>
+      <div class="side-col"><section class="card"><h2 style="margin-bottom:14px">Badges</h2><div class="badges">${badges}</div></section>
+      <section class="card"><h2 style="margin-bottom:4px">Recent games</h2>${recent}</section></div></div></section>`;
+}
+
+/* ---------- One basketball game ---------- */
+function analyse(g) {
+  const ev = g.raw.events || [];
+  let prev = [0, 0], leader = 0, changes = 0, ties = 0, big = [0, 0], led = [0, 0];
+  const runs = []; let run = null;
+  const pts = [{ i: 0, m: 0 }];
+  ev.forEach((e, i) => {
+    const s = e.score_after, d = [s[0] - prev[0], s[1] - prev[1]];
+    const t = d[0] > 0 ? 0 : d[1] > 0 ? 1 : -1;
+    if (t >= 0) {
+      if (run && run.team === t) { run.pts += d[t]; run.end = i + 1; run.to = s.slice(); run.who[e.player] = (run.who[e.player] || 0) + d[t]; }
+      else { run = { team: t, pts: d[t], start: i + 1, end: i + 1, from: prev.slice(), to: s.slice(), who: { [e.player]: d[t] } }; runs.push(run); }
+      const now = s[0] > s[1] ? 1 : s[1] > s[0] ? 2 : 0;
+      if (now === 0) ties++;
+      if (now && leader && now !== leader) changes++;
+      if (now) leader = now;
+      big[0] = Math.max(big[0], s[0] - s[1]); big[1] = Math.max(big[1], s[1] - s[0]);
+    }
+    if (s[0] > s[1]) led[0]++; else if (s[1] > s[0]) led[1]++;
+    pts.push({ i: i + 1, m: s[0] - s[1] });
+    prev = s;
+  });
+  return { ev, pts, runs, changes, ties, big, led };
+}
+function viewGame(slug) {
+  const g = D.games.find((x) => gameSlug(x) === slug);
+  if (!g) return notFound();
+  const names = ['Blue', 'Orange'], cols = ['var(--blue)', 'var(--orange)'];
+  const roster = (i) => g.teams[i].map((n) => plink(n)).join(', ');
+  const w = g.winner - 1;
+  const head = `<a class="back" href="#matches">← All matches</a>
+    <div class="hero"><div><p class="kick mut">Basketball · ${S.fmtDate(g.date)} · game ${g.num} · ${esc(g.session.format || '')}</p>
+      <h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
+      <div class="stats">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
+  let flow = '';
+  if (hasFlow(g)) {
+    const a = analyse(g);
+    const bigRuns = a.runs.filter((r) => r.pts >= 3).sort((x, y) => y.pts - x.pts || x.start - y.start);
+    const best = [0, 1].map((t) => Math.max(0, ...a.runs.filter((r) => r.team === t).map((r) => r.pts)));
+    const maxRun = Math.max(1, ...bigRuns.map((r) => r.pts));
+    const runRows = bigRuns.slice(0, 6).map((r) => {
+      const who = Object.entries(r.who).sort((x, y) => y[1] - x[1]).map(([n, v]) => `${esc(n)} ${v}`).join(', ');
+      return `<div class="run"><span class="chip" style="background:${cols[r.team]};color:${r.team ? '#1B1D22' : '#fff'}">${names[r.team]} ${r.pts}–0</span>
+        <div><div class="bar" style="width:${Math.round(100 * r.pts / maxRun)}%;background:${cols[r.team]}"></div><div class="mut" style="font-size:14px;margin-top:6px">${r === bigRuns[0] ? '<b>Biggest run</b> · ' : ''}${r.from[0]}–${r.from[1]} → ${r.to[0]}–${r.to[1]} · shots ${r.start}–${r.end} · ${who}</div></div></div>`;
+    }).join('');
+    const total = a.ev.length || 1;
+    flow = `<div class="tiles">
+      <div class="tile"><b>${a.changes}</b><span>lead change${a.changes === 1 ? '' : 's'}</span></div>
+      <div class="tile"><b>${a.ties}</b><span>time${a.ties === 1 ? '' : 's'} tied</span></div>
+      <div class="tile"><b style="color:var(--link)">${a.big[0] ? '+' + a.big[0] : 'Never'}</b><span>${a.big[0] ? "Blue's biggest lead" : 'Blue never led'}</span></div>
+      <div class="tile"><b style="color:var(--orangeInk)">${a.big[1] ? '+' + a.big[1] : 'Never'}</b><span>${a.big[1] ? "Orange's biggest lead" : 'Orange never led'}</span></div>
+      <div class="tile"><b style="color:var(--link)">${best[0]}–0</b><span>Blue's best run</span></div>
+      <div class="tile"><b style="color:var(--orangeInk)">${best[1]}–0</b><span>Orange's best run</span></div>
+      <div class="tile"><b>${Math.round(100 * a.led[w] / total)}%</b><span>of shots with ${names[w]} ahead</span></div></div>
+    <section class="card" style="margin-top:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:baseline"><h2>Score flow</h2>
+      <div class="legend"><span><i class="sw" style="background:var(--blue)"></i>Blue ahead</span><span><i class="sw" style="background:var(--orange)"></i>Orange ahead</span></div></div>
+      <p class="mut" style="margin:6px 0 12px;font-size:15px">The lead after every shot, made or missed. Above the line, Blue is up; below it, Orange is. The shaded stretch is the biggest run.</p>
+      <svg id="flow" width="100%" height="300" role="img" aria-label="Score margin after each of ${a.ev.length} shots"></svg></section>
+    <section class="card" style="margin-top:20px"><h2>Scoring runs</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Unanswered points, three or more in a row.</p>${runRows || '<p class="mut">No runs of 3+ points.</p>'}</section>`;
+    requestAnimationFrame(() => drawFlow(a, bigRuns[0]));
+  } else {
+    flow = `<section class="card" style="margin-top:20px"><h2>No shot log for this one</h2><p class="mut" style="margin:6px 0 0">This game was logged from a stats screenshot, so there's no play-by-play: just final points and FG % below.</p></section>`;
+  }
+  const box = [0, 1].map((t) => {
+    const rows = g.teams[t].map((n) => {
+      const b = (g.box || {})[n] || {};
+      const fg = typeof b.fga === 'number' ? `${b.fgm}/${b.fga}` : '—';
+      const fgp = typeof b.fga === 'number' ? (b.fga ? Math.round(100 * b.fgm / b.fga) + '%' : '—') : (b.fg_percent_displayed != null ? b.fg_percent_displayed + '%' : '—');
+      const one = typeof b.one_attempted === 'number' ? `${b.one_made}/${b.one_attempted}` : '—';
+      const two = typeof b.two_attempted === 'number' ? `${b.two_made}/${b.two_attempted}` : '—';
+      return `<tr><th scope="row" style="font-weight:600">${plink(n)}</th><td class="num"><b>${b.points ?? '—'}</b></td><td class="num">${fg}</td><td class="num">${fgp}</td><td class="num hide-sm">${one}</td><td class="num hide-sm">${two}</td></tr>`;
+    }).join('');
+    return `<section class="card main-col" style="flex:1 1 420px"><h2><i class="sw" style="background:${cols[t]}"></i>${names[t]} · ${g.score[t]}</h2>
+      <div class="scroll"><table style="margin-top:8px"><thead><tr><th scope="col" style="width:32%">Player</th><th scope="col" class="num">Pts</th><th scope="col" class="num">FG</th><th scope="col" class="num">FG %</th><th scope="col" class="num hide-sm">1s</th><th scope="col" class="num hide-sm">2s</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }).join('');
+  const others = D.games.filter((x) => x.session === g.session && x !== g && x.winner)
+    .map((x) => `<a class="chip c-muted" href="#${gameSlug(x)}" style="text-decoration:none;min-height:44px">Game ${x.num} · ${x.score[0]}–${x.score[1]}</a>`).join(' ');
+  return `<section class="fade">${head}${flow}<h2 style="margin:32px 0 0">Box score</h2><div class="row" style="margin-top:12px">${box}</div>
+    ${others ? `<div style="margin-top:24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mut">Same night:</span> ${others}</div>` : ''}</section>`;
+}
+let flowObs = null;
+function drawFlow(a, run) {
+  const svg = document.getElementById('flow');
+  if (!svg) return;
+  const draw = () => {
+    const W = svg.clientWidth || 600, H = 300, padL = 40, padR = 12, padT = 16, padB = 30;
+    const maxM = Math.max(3, ...a.pts.map((p) => Math.abs(p.m)));
+    const n = a.pts.length - 1 || 1;
+    const x = (i) => padL + (W - padL - padR) * i / n;
+    const y = (m) => padT + (H - padT - padB) * (maxM - m) / (2 * maxM);
+    let d = `M${x(0)},${y(0)}`;
+    a.pts.slice(1).forEach((p) => { d += `H${x(p.i).toFixed(1)}V${y(p.m).toFixed(1)}`; });
+    const area = `${d}H${x(n)}V${y(0)}H${x(0)}Z`;
+    const z = y(0);
+    const ticks = [];
+    for (let m = -maxM; m <= maxM; m += maxM > 6 ? 4 : 2) ticks.push(m);
+    const band = run ? `<rect x="${x(run.start - 1)}" y="${padT}" width="${Math.max(2, x(run.end) - x(run.start - 1))}" height="${H - padT - padB}" fill="currentColor" opacity=".07"></rect>
+      <text x="${x(run.start - 1) > W - 130 ? x(run.end) - 4 : x(run.start - 1) + 4}" text-anchor="${x(run.start - 1) > W - 130 ? 'end' : 'start'}" y="${padT + 12}" font-size="12" fill="currentColor" opacity=".7">${['Blue', 'Orange'][run.team]} ${run.pts}–0 run</text>` : '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = `<defs><clipPath id="up"><rect x="0" y="0" width="${W}" height="${z}"></rect></clipPath><clipPath id="dn"><rect x="0" y="${z}" width="${W}" height="${H}"></rect></clipPath></defs>
+      ${band}
+      ${ticks.map((m) => `<line x1="${padL}" x2="${W - padR}" y1="${y(m)}" y2="${y(m)}" stroke="currentColor" opacity="${m === 0 ? .5 : .1}"></line><text x="${padL - 8}" y="${y(m) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${m === 0 ? '0' : '+' + Math.abs(m)}</text>`).join('')}
+      <path d="${area}" fill="#2456E0" opacity=".25" clip-path="url(#up)"></path><path d="${area}" fill="#F2A33A" opacity=".35" clip-path="url(#dn)"></path>
+      <path d="${d}" fill="none" stroke="#2456E0" stroke-width="2.5" clip-path="url(#up)"></path><path d="${d}" fill="none" stroke="#E08A12" stroke-width="2.5" clip-path="url(#dn)"></path>
+      <text x="${padL}" y="${H - 8}" font-size="12" fill="currentColor" opacity=".6">Shot 1</text><text x="${W - padR}" y="${H - 8}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">Shot ${n}</text>`;
+  };
+  if (flowObs) flowObs.disconnect();
+  flowObs = new ResizeObserver(draw);
+  flowObs.observe(svg);
+}
+
+function notFound() { return `<section class="card empty"><h2>Nothing here</h2><p><a href="#leaderboards">Back to the leaderboards</a></p></section>`; }
+
+/* ---------- Router ---------- */
+function route() {
+  const h = location.hash.replace(/^#/, '') || 'leaderboards';
+  let html, nav = h;
+  if (h === 'leaderboards') html = viewBoards();
+  else if (h === 'matches') html = viewMatches();
+  else if (h === 'players') html = viewPlayers();
+  else if (h.startsWith('player-')) { html = viewPlayer(h.slice(7)); nav = 'players'; }
+  else if (h.startsWith('game-')) { html = viewGame(h); nav = 'matches'; }
+  else html = notFound();
+  $view.innerHTML = html;
+  document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+}
+$view.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-stab]');
+  if (t) { const [sid, k] = t.dataset.stab.split('|'); sessTab[sid] = k; route(); const again = document.querySelector(`[data-stab="${CSS.escape(t.dataset.stab)}"]`); if (again) again.focus({ preventScroll: true }); return; }
+  const b = e.target.closest('[data-board]');
+  if (!b) return;
+  boardSport = b.dataset.board;
+  try { localStorage.setItem('crew-board', boardSport); } catch (err) {}
+  route();
+});
+addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+
+fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((log) => {
+  D = S.build(log);
+  document.getElementById('updated').textContent = `Stats through ${S.fmtDate(D.last)}, ${D.last.slice(0, 4)}`;
+  route();
+}).catch(() => { $view.innerHTML = '<section class="card empty"><h2>Couldn\'t load the stats</h2><p>Try refreshing the page.</p></section>'; });
+}
