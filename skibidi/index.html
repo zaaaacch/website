@@ -84,8 +84,11 @@ td a.pl{display:inline-flex;align-items:center;gap:10px;text-decoration:none;fon
 .match .meta a{color:var(--link);font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 .pcard{text-decoration:none;background:var(--card);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:16px}
 .mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mini div{border-radius:14px;padding:12px;background:var(--soft)}
-.mini b{display:block;font-weight:800;font-size:22px;line-height:1.1}.mini span{font-size:13px}
+.mini div{border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mini.one{grid-template-columns:1fr}
+.mini .sp{font-weight:800;font-size:16px;letter-spacing:-.01em;line-height:1.15}
+.mini b{display:block;font-weight:800;font-size:28px;line-height:1;margin-top:2px}.mini b small{font-size:13px;font-weight:600;opacity:.75}
+.mini .ln{font-size:13px;opacity:.85}
 .legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:12px;margin-top:20px}
@@ -128,6 +131,6 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=4"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

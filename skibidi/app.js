@@ -179,10 +179,15 @@ function viewMatches() {
 function viewPlayers() {
   const list = Object.values(D.players).sort((a, b) => b.titles.length - a.titles.length || (b.w / (b.w + b.l || 1)) - (a.w / (a.w + a.l || 1)));
   const cards = list.map((p) => {
-    const pb = p.sports.pickleball, bb = p.sports.basketball;
+    // their two best sports, by how high they rank in each (rank out of field size)
+    const label = { pickleball: 'Pickleball', basketball: 'Basketball', rocketleague: 'Rocket League' };
+    const line = (k, s) => k === 'basketball' ? `${S.ppg(s).toFixed(1)} ppg` : k === 'rocketleague' ? `${S.avgScore(s).toFixed(0)} avg · ${rec(s)}` : rec(s);
+    const top = Object.entries(p.sports).filter(([k, s]) => label[k] && s.rank)
+      .sort((x, y) => x[1].rank / x[1].of - y[1].rank / y[1].of || (y[1].w + y[1].l) - (x[1].w + x[1].l)).slice(0, 2);
+    const tiles = top.map(([k, s]) => `<div class="c-${k}"><span class="sp">${label[k]}</span><b>#${s.rank}<small> of ${s.of}</small></b><span class="ln">${line(k, s)}</span></div>`).join('');
     return `<a class="pcard" href="#player-${esc(p.slug)}"><div style="display:flex;gap:14px;align-items:center"><span class="av">${esc(p.initials)}</span>
       <div><div class="big" style="font-size:26px">${esc(p.name)}</div><div class="mut" style="font-size:14px;margin-top:4px">${rec(p)} overall${p.titles.length ? ` · ${p.titles.length} title${p.titles.length > 1 ? 's' : ''}` : ''}</div></div></div>
-      <div class="mini"><div><b>${pb ? '#' + pb.rank : '—'}</b><span>Pickleball${pb ? ' · ' + rec(pb) : ''}</span></div><div><b>${bb ? '#' + bb.rank : '—'}</b><span>Basketball${bb ? ' · ' + S.ppg(bb).toFixed(1) + ' ppg' : ''}</span></div></div></a>`;
+      <div class="mini${top.length < 2 ? ' one' : ''}">${tiles}</div></a>`;
   }).join('');
   return `<section class="fade"><p class="kick">${list.length} players · tap anyone for their page</p><h1>The Skibidi crew</h1><div class="grid3">${cards}</div></section>`;
 }
