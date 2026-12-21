@@ -177,6 +177,9 @@ function bracket(s, gs) {
     ${cols.map(([h, body]) => `<div class="bk-col"><h3>${h}</h3><div class="bk-body">${body}</div></div>`).join('')}</div></div>`;
 }
 const M = { sort: 'new', sport: 'all', players: [], open: false };
+// sessions collapsed on the Matches page, remembered on this device
+const closed = new Set((() => { try { return JSON.parse(localStorage.getItem('crew-closed') || '[]'); } catch (e) { return []; } })());
+const saveClosed = () => { try { localStorage.setItem('crew-closed', JSON.stringify([...closed])); } catch (e) {} };
 const margin = (g) => (g.score && g.winner && g.status === 'played' ? Math.abs(g.score[0] - g.score[1]) : null);
 function matchBar(total) {
   const pill = (attr, k, label, on) => `<button class="pill" ${attr}="${k}" aria-pressed="${on}">${label}</button>`;
@@ -233,10 +236,14 @@ function viewMatches() {
       else inner = ordered(gs);
       body = tbar + inner;
     }
-    return `<section class="card session"><div class="session-head"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${chip(s.sport)}<h2>${S.fmtDate(s.date)}</h2></div>${champs}</div>
-      <p class="mut" style="margin:8px 0 0">${esc(s.format || '')}${filteredByPlayer ? ` · ${gs.length} of ${s.games.length} games` : ''}</p>${filteredByPlayer ? '' : recapHtml(s)}${body}</section>`;
+    const shut = closed.has(s.id), bid = 'sb-' + s.id.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const toggle = `<button class="stog" data-sclose="${esc(s.id)}" aria-expanded="${!shut}" aria-controls="${bid}" aria-label="${shut ? 'Show' : 'Hide'} ${esc(SPORT_NAMES[s.sport] || s.sport)}, ${esc(S.fmtDate(s.date))}"><span>${shut ? 'Show' : 'Hide'}</span><i aria-hidden="true"></i></button>`;
+    return `<section class="card session${shut ? ' shut' : ''}"><div class="session-head sh2"><div class="sh-l">${chip(s.sport)}<h2>${S.fmtDate(s.date)}</h2>${shut ? `<span class="mut" style="font-size:14px">${gs.length} game${gs.length === 1 ? '' : 's'}</span>` : champs}</div>${toggle}</div>
+      ${shut ? '' : `<div id="${bid}"><p class="mut" style="margin:8px 0 0">${esc(s.format || '')}${filteredByPlayer ? ` · ${gs.length} of ${s.games.length} games` : ''}</p>${filteredByPlayer ? '' : recapHtml(s)}${body}</div>`}</section>`;
   }).join('');
-  return `<section class="fade"><p class="kick">${asc ? 'Oldest first' : 'Newest first'} · every game ever logged</p><h1>Matches</h1>${bar}${out}</section>`;
+  const allShut = sessions.every((s) => closed.has(s.id));
+  const bulk = sessions.length > 1 ? `<div class="sbulk"><button class="linkbtn" data-sall="${allShut ? 'open' : 'shut'}">${allShut ? 'Show all sessions' : 'Collapse all sessions'}</button></div>` : '';
+  return `<section class="fade"><p class="kick">${asc ? 'Oldest first' : 'Newest first'} · every game ever logged</p><h1>Matches</h1>${bar}${bulk}${out}</section>`;
 }
 
 /* ---------- Records & awards ---------- */
@@ -823,6 +830,15 @@ $view.addEventListener('click', (e) => {
     const key = Object.entries(d)[0];
     route();
     const again = document.querySelector(`[data-${key[0].replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${CSS.escape(key[1])}"]`);
+    if (again) again.focus({ preventScroll: true });
+    return;
+  }
+  const sc = e.target.closest('[data-sclose],[data-sall]');
+  if (sc) {
+    if (sc.dataset.sclose) { const id = sc.dataset.sclose; if (closed.has(id)) closed.delete(id); else closed.add(id); }
+    else D.sessions.forEach((s) => (sc.dataset.sall === 'shut' ? closed.add(s.id) : closed.delete(s.id)));
+    saveClosed(); route();
+    const again = sc.dataset.sclose ? document.querySelector(`[data-sclose="${CSS.escape(sc.dataset.sclose)}"]`) : document.querySelector('[data-sall]');
     if (again) again.focus({ preventScroll: true });
     return;
   }

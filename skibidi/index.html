@@ -189,6 +189,10 @@ nav.main{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%}nav
 @media(min-width:601px){nav.main .sh{display:none}}
 .rbadge{display:inline-flex;align-items:center;background:var(--gold);color:#1B1D22;font-weight:800;font-size:12px;letter-spacing:.02em;border-radius:999px;padding:3px 10px;margin:0 2px;text-decoration:none}
 .recbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.rbadge.big{font-size:14px;font-weight:600;padding:9px 14px;min-height:40px}.rbadge.big:hover{color:#1B1D22;filter:brightness(1.05)}.rb-l{font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.06em;margin-right:6px}
+.session-head.sh2{flex-wrap:nowrap;align-items:flex-start}.sh-l{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1;min-width:0}.stog{flex:none;display:inline-flex;align-items:center;gap:8px;background:var(--soft);color:var(--ink);border:0;border-radius:999px;padding:0 14px;min-height:40px;font:600 14px/1 'Bricolage Grotesque',system-ui,sans-serif;cursor:pointer}
+.stog:hover{background:var(--line)}.stog i{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-135deg) translateY(-1px)}
+.session.shut .stog i{transform:rotate(45deg) translateY(-3px)}.session.shut{padding-top:18px;padding-bottom:18px}
+.sbulk{display:flex;justify-content:flex-end;margin:-8px 0 12px;font-size:14px}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -221,6 +225,6 @@ nav.main{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%}nav
 </div>
 <script src="stats.js?v=5"></script>
 <script src="insights.js?v=2"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
