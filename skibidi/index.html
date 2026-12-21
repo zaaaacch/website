@@ -122,6 +122,21 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 @media(max-width:860px) and (min-width:601px){.lead-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.lead-grid{grid-template-columns:1fr;gap:0;margin-top:6px}.lead{background:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line);grid-template-columns:1fr auto auto;grid-template-rows:auto;align-items:baseline;gap:12px}.lead:last-child{border-bottom:0}.lead .who{font-size:18px}.lead .val{min-width:52px;text-align:right}}
 @media(max-width:600px){.rl-teams{display:grid!important;grid-template-columns:1fr 1fr;gap:16px}.rl-teams .stat{min-width:0}}
+a.sport-link{display:block;text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease}
+a.sport-link:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.sport .more{display:inline-block;margin-top:14px;font-weight:700;font-size:14px;border-bottom:2px solid currentColor;padding-bottom:1px}
+.hero.sport-hero.c-pickleball{background:var(--blue);color:#fff}.hero.sport-hero.c-basketball{background:var(--orange);color:#1B1D22}.hero.sport-hero.c-rocketleague{background:var(--lav);color:#1B1D22}
+.sport-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr))}
+.gcards{display:none}
+.gcard{display:block;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}.gcard:last-child{border-bottom:0}
+.gtop{display:flex;align-items:center;gap:8px}.gres{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:800}
+@media(max-width:600px){.sport-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sport-hero .pills{width:100%;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px}.sport-hero .pill{padding:0 6px;font-size:13px;justify-content:center;white-space:nowrap}
+.glog{display:none}.gcards{display:block;margin-top:6px}}
+.sport-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.sport-hero.c-pickleball .pills,.sport-hero.c-basketball .pills,.sport-hero.c-rocketleague .pills{background:rgba(255,255,255,.18)}
+.sport-hero .pill{color:inherit}.sport-hero .pill[aria-pressed=true]{background:#1B1D22;color:#fff}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -152,6 +167,6 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
