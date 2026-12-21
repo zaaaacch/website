@@ -323,22 +323,21 @@ function viewRivals(path) {
     : `Together they win ${Math.round(100 * r.w / n)}% of the time.`;
   const streak = Math.abs(r.current) >= 2 ? (vs ? `${esc(r.current > 0 ? a : b)} has won the last ${Math.abs(r.current)}` : `${r.current > 0 ? 'Won' : 'Lost'} their last ${Math.abs(r.current)} together`) : '';
   const share = n ? Math.round(100 * r.w / n) : 50;
+  const tile = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  const tiles = `<div class="rv-tiles">${tile(r.close.w + r.close.l ? `${r.close.w}–${r.close.l}` : '—', vs ? `${esc(a)} in close games` : 'in close games')}${tile(r.ot, r.ot === 1 ? 'overtime' : 'overtimes')}${tile(r.current ? (r.current > 0 ? 'W' : 'L') + Math.abs(r.current) : '—', vs ? `${esc(a)}'s streak` : 'current streak')}${tile(r.last ? S.fmtDate(r.last.date) : '—', 'last played')}</div>`;
   const board = `<section class="card rv-score main-col"><div class="rv-top"><span class="rv-k">${n} game${n === 1 ? '' : 's'} · ${sname}</span><span class="rv-k">${vs ? 'Against each other' : 'As teammates'}</span></div>
     <div class="rv-nums"><div><b>${r.w}</b><span>${vs ? plink(a) : 'Wins'}</span></div><i aria-hidden="true"></i><div><b>${r.l}</b><span>${vs ? plink(b) : 'Losses'}</span></div></div>
     ${n ? `<div class="rv-bar" role="img" aria-label="${esc(a)} ${share}%"><div style="width:${share}%"></div></div>` : ''}
-    <p class="rv-line">${!vs && n ? `${plink(a)} &amp; ${plink(b)}. ` : ''}${line}${streak ? ` ${streak}.` : ""}</p></section>`;
+    <p class="rv-line">${!vs && n ? `${plink(a)} &amp; ${plink(b)}. ` : ''}${line}${streak ? ` ${streak}.` : ""}</p>
+    ${n ? tiles + '<p class="rv-fine">Close means decided by 2 or less, or by 1 goal in Rocket League.</p>' : ''}</section>`;
   const sportRows = r.bySport.map((x) => { const t = x.w + x.l; return `<div class="rv-sp"><div class="rv-sph">${chip(x.sport)}<b>${x.w}–${x.l}</b></div><div class="rv-bar sm"><div style="width:${Math.round(100 * x.w / t)}%"></div></div></div>`; }).join('');
-  const tile = (v, l) => `<div><b>${v}</b><span class="mut">${l}</span></div>`;
   const side1 = `<aside class="side-col"><section class="card"><h2>${vs ? 'By sport' : 'Together, by sport'}</h2>
       <div class="legend" style="margin:8px 0 2px"><span><i class="sw" style="background:var(--blue)"></i>${vs ? esc(a) : 'Wins'}</span><span><i class="sw" style="background:var(--orange)"></i>${vs ? esc(b) : 'Losses'}</span></div>
-      ${sportRows || '<p class="mut" style="margin:10px 0 0">No games yet.</p>'}</section>
-    <section class="card"><div class="rv-tiles">${tile(r.close.w + r.close.l ? `${r.close.w}–${r.close.l}` : '—', vs ? `${esc(a)} in close games` : 'in close games')}${tile(r.ot, r.ot === 1 ? 'overtime' : 'overtimes')}
-      ${tile(r.current ? (r.current > 0 ? 'W' : 'L') + Math.abs(r.current) : '—', vs ? `${esc(a)}'s streak` : 'current streak')}${tile(r.last ? S.fmtDate(r.last.date) : '—', 'last played')}</div>
-      <p class="mut" style="margin:12px 0 0;font-size:13px">Close means decided by 2 or less, or by 1 goal in Rocket League.</p></section></aside>`;
+      ${sportRows || '<p class="mut" style="margin:10px 0 0">No games yet.</p>'}</section></aside>`;
   // game log, from the first player's side
   const log = r.list.slice().reverse().map((x) => {
     const g = x.g, mates = x.team.filter((m) => m !== a && (vs || m !== b));
-    const withTxt = vs ? (mates.length ? `with ${mates.map(esc).join(', ')} ` : '') : (mates.length ? `+ ${mates.map(esc).join(', ')} ` : '');
+    const withTxt = mates.length ? `with ${mates.map(esc).join(', ')} ` : '';
     return `<a class="game" href="${gameHref(g)}" style="text-decoration:none"><span class="wl ${x.won ? 'w' : 'l'}">${x.won ? 'W' : 'L'}</span>
       <span class="who"><span style="display:block;font-weight:600">${withTxt}vs ${x.opp.map(esc).join(', ')}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${S.fmtDate(g.date)} · ${esc(gameLabel(g))}${g.stage ? '' : ''}${g.raw.overtime ? ' · OT' : ''}${isCloseUI(g) ? ' · close' : ''}</span></span>
       <span class="sc">${x.mine}–${x.theirs}</span></a>`;
@@ -352,9 +351,9 @@ function viewRivals(path) {
   const side2 = `<aside class="side-col">${flip}${r.bestA || r.bestB ? `<section class="card"><h2>Biggest wins</h2>${vs ? big(r.bestA, a) + big(r.bestB, b) : big(r.bestA, a + ' & ' + b)}</section>` : ''}
     <section class="card"><h2>Most-played rivalries</h2><p class="mut" style="margin:6px 0 6px;font-size:14px">${sname}, by games against each other.</p>${tops}</section></aside>`;
   return `<section class="fade"><p class="kick">Head to head · any two players</p><h1>Rivalries</h1>${picker}
-    <div class="row">${board}${side1}</div>
-    <div class="row"><section class="card main-col"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2>Every game</h2><span class="badge blue">From ${esc(a)}'s side</span></div>
-      <p class="mut" style="margin:6px 0 4px;font-size:15px">Newest first. Scores show ${esc(a)}'s team first. Tap a game to open it.</p>${log || `<p class="mut">No games ${vs ? 'against each other' : 'together'} yet.</p>`}</section>${side2}</div></section>`;
+    <div class="row rv-grid">${board}${side1}</div>
+    <div class="row rv-grid"><section class="card main-col"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2>Every game</h2>${log ? `<span class="badge blue">From ${esc(a)}'s side</span>` : ''}</div>
+      ${log ? `<p class="mut" style="margin:6px 0 4px;font-size:15px">Newest first. Scores show ${esc(a)}'s team first. Tap a game to open it.</p>` : ''}${log || `<p class="mut" style="margin:8px 0 0">No games ${vs ? 'against each other' : 'together'} yet.</p>`}</section>${side2}</div></section>`;
 }
 const isCloseUI = (g) => g.score && Math.abs(g.score[0] - g.score[1]) <= (g.sport === 'rocketleague' ? 1 : 2);
 

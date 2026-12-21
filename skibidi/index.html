@@ -217,12 +217,14 @@ th a.pl .av.sm{display:none}}
 .rv-bar.sm{height:8px;margin-top:8px}.rv-bar.sm div{background:var(--blue)}
 .rv-line{margin:0;padding-top:14px;border-top:1px solid rgba(255,255,255,.25);font-size:16px;text-align:center}
 .rv-sp{margin-top:16px}.rv-sph{display:flex;justify-content:space-between;align-items:center;gap:10px}.rv-sph b{font-size:18px}
-.rv-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rv-tiles div{background:var(--soft);border-radius:16px;padding:14px}.rv-tiles b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}.rv-tiles span{font-size:13px}
+.rv-grid{align-items:flex-start}
+.rv-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.rv-tiles div{background:rgba(255,255,255,.12);border-radius:16px;padding:12px 14px}.rv-tiles b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}.rv-tiles span{display:block;font-size:13px;opacity:.85;margin-top:2px}
+.rv-fine{margin:-4px 0 0;font-size:12.5px;opacity:.75}
 .rv-flip{background:var(--lav);color:#1B1D22}.rv-flip h3{margin:0;font-size:22px}.rv-flip .rv-go{background:#1B1D22;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
 .rv-big{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line);text-decoration:none}.rv-big:first-of-type{border-top:0}.rv-big b{font-size:28px;font-weight:800}.rv-big span{font-size:13px}
 .rv-row{display:flex;justify-content:space-between;gap:10px;padding:11px 10px;margin:0 -10px;border-radius:12px;text-decoration:none;font-size:15px}.rv-row:hover{background:var(--soft)}.rv-row.on{background:var(--soft)}.rv-row .mut{white-space:nowrap;font-size:13px}
 @media(max-width:600px){.rv-pair{flex-wrap:nowrap}.rv-sel{flex:1 1 0}.rv-sel select{font-size:16px;padding:10px 34px 10px 12px;min-height:46px;background-position:right 12px center}.rv-swap{width:44px;height:44px;margin-bottom:1px}
-.rv-opts{flex-direction:column}.rv-opts .pills{flex-wrap:wrap;overflow:visible;width:100%}.rv-nums{gap:8px}.rv-score::after{width:220px;height:220px;right:-90px}}
+.rv-opts{flex-direction:column}.rv-tiles{grid-template-columns:1fr 1fr}.rv-opts .pills{flex-wrap:wrap;overflow:visible;width:100%}.rv-nums{gap:8px}.rv-score::after{width:220px;height:220px;right:-90px}}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -256,6 +258,6 @@ th a.pl .av.sm{display:none}}
 </div>
 <script src="stats.js?v=6"></script>
 <script src="insights.js?v=4"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
