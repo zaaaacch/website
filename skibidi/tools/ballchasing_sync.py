@@ -84,33 +84,20 @@ def fetch(rid, k):
     raise RuntimeError(f'replay {rid} still processing; run the script again in a minute')
 
 
-def file_score(path):
-    """Final team scores straight from the replay file. Ballchasing re-sums goals by each player's
-    last team, which is wrong when someone switches sides mid-game."""
-    import struct
+def from_file(path):
+    """Final score and each player's team straight from the replay file. Ballchasing re-sorts
+    players by their last team, which is wrong when someone switches sides mid-game."""
     try:
-        b = open(path, 'rb').read()
-        o = 16 + (4 if struct.unpack_from('<II', b, 8)[0] >= 868 and struct.unpack_from('<I', b, 12)[0] >= 18 else 0)
-        def s():
-            nonlocal o
-            n = struct.unpack_from('<i', b, o)[0]; o += 4
-            if n < 0: v = b[o:o - 2 * n].decode('utf-16-le').rstrip('\0'); o += -2 * n
-            else: v = b[o:o + n].decode('latin-1').rstrip('\0'); o += n
-            return v
-        s()  # TAGame.Replay_Soccar_TA
-        score = [0, 0]
-        while True:
-            name = s()
-            if name == 'None': return score
-            typ = s(); size = struct.unpack_from('<I', b, o)[0]; o += 8
-            if name in ('Team0Score', 'Team1Score'): score[int(name[4])] = struct.unpack_from('<i', b, o)[0]
-            if name == 'PlayerStats': return score
-            o += 1 if typ == 'BoolProperty' else size
+        from replay_header import read
+        m = read(path)
+        return {'score': m['score'], 'teams': {p['name'].lower(): p['team'] for p in m['players'] if p.get('name') and p.get('team') in (0, 1)}}
     except Exception:
         return None
 
 
 def to_game(d, names, real=None):
+    ft = (real or {}).get('teams', {})
+    real = (real or {}).get('score')
     lookup = {k.lower(): v for k, v in names.items() if not k.startswith('_')}
     unknown = {}
     def who(p):
@@ -124,17 +111,18 @@ def to_game(d, names, real=None):
         goals.append(t.get('stats', {}).get('core', {}).get('goals', 0))
         for p in t.get('players', []):
             n, s = who(p), p.get('stats', {})
+            team = ft.get((p.get('name') or '').lower(), i)  # the replay file's team wins
             secs = max(0, (p.get('end_time') or 0) - (p.get('start_time') or 0))
             if n in box:  # same person listed twice (rejoined): keep the longer stint
                 if secs <= box[n]['seconds']: continue
                 teams[box[n]['_team']].remove(n)
             c, b, m, dm = s.get('core', {}), s.get('boost', {}), s.get('movement', {}), s.get('demo', {})
-            box[n] = {'_team': i, 'gamertag': p.get('name'), 'goals': c.get('goals', 0), 'assists': c.get('assists', 0),
+            box[n] = {'_team': team, 'gamertag': p.get('name'), 'goals': c.get('goals', 0), 'assists': c.get('assists', 0),
                       'saves': c.get('saves', 0), 'shots': c.get('shots', 0), 'score': c.get('score', 0), 'mvp': bool(p.get('mvp') or c.get('mvp')),
                       'demos': dm.get('inflicted', 0), 'demos_taken': dm.get('taken', 0),
                       'boost_avg': round(b.get('avg_amount', 0), 1), 'boost_stolen': b.get('amount_stolen', 0),
                       'supersonic_s': round(m.get('time_supersonic_speed', 0), 1), 'avg_speed': m.get('avg_speed', 0), 'seconds': round(secs)}
-            teams[i].append(n)
+            teams[team].append(n)
     for v in box.values(): v.pop('_team')
     if real and real != goals:
         note = f'score from the replay file ({real[0]}-{real[1]}); ballchasing showed {goals[0]}-{goals[1]} because a player switched teams'
@@ -172,7 +160,7 @@ def rebuild(k):
     for fn, r in ups.items(): by_rid[r].add(fn)
     for rid in sorted(set(ups.values())):
         path = next((f for f in files if os.path.basename(f) in by_rid.get(rid, ())), None)
-        g, u = to_game(fetch(rid, k), names, file_score(path) if path else None)
+        g, u = to_game(fetch(rid, k), names, from_file(path) if path else None)
         g.update({k2: v for k2, v in fixes.get(rid, {}).items() if k2 in ('played_at', 'title')})
         games.append(g); unknown.update(u)
     by_day = defaultdict(list)
