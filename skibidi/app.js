@@ -41,14 +41,14 @@ function viewBoards() {
         <div style="margin-top:auto"><div class="big">${esc(r.p.name)}</div><div style="margin-top:6px;opacity:.85">${line}</div></div></a>`;
     }).join('');
     const head = boardSport === 'rocketleague'
-      ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num" style="white-space:nowrap">Avg score</th><th scope="col" class="num">Goals</th><th scope="col" class="num">Assists</th><th scope="col" class="num">Saves</th><th scope="col" class="num hide-sm">Shots</th><th scope="col" class="num hide-sm">MVPs</th><th scope="col" class="num hide-sm">Demos</th><th scope="col" class="num">Record</th>`
+      ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num" style="white-space:nowrap">Avg score</th><th scope="col" class="num">Goals</th><th scope="col" class="num">Assists</th><th scope="col" class="num">Saves</th><th scope="col" class="num">Shots</th><th scope="col" class="num">MVPs</th><th scope="col" class="num">Demos</th><th scope="col" class="num">Record</th>`
       : boardSport === 'pickleball'
       ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Record</th><th scope="col" class="num">Win %</th><th scope="col" class="num hide-sm">${boardSport === 'rocketleague' ? 'Goals' : 'Points'}</th><th scope="col" class="num">Diff</th><th scope="col" class="num hide-sm">Titles</th>`
       : `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Pts / game</th><th scope="col" class="num">FG %</th><th scope="col" class="num hide-sm">1s</th><th scope="col" class="num hide-sm">2s</th><th scope="col" class="num">Record</th>`;
     const rows = list.map((r, i) => {
       const s = r.s, who = `<a class="pl" href="#player-${esc(r.p.slug)}"><span class="av sm">${esc(r.p.initials)}</span>${esc(r.p.name)}</a>`;
       if (boardSport === 'rocketleague') {
-        return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400;white-space:nowrap">${who}</th><td class="num"><b>${S.avgScore(s).toFixed(0)}</b></td><td class="num">${s.goals}</td><td class="num">${s.assists}</td><td class="num">${s.saves}</td><td class="num hide-sm">${s.shots}</td><td class="num hide-sm">${s.mvps || ''}</td><td class="num hide-sm">${s.demos}</td><td class="num">${rec(s)}</td></tr>`;
+        return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400;white-space:nowrap">${who}</th><td class="num"><b>${S.avgScore(s).toFixed(0)}</b></td><td class="num">${s.goals}</td><td class="num">${s.assists}</td><td class="num">${s.saves}</td><td class="num">${s.shots}</td><td class="num">${s.mvps || ''}</td><td class="num">${s.demos}</td><td class="num">${rec(s)}</td></tr>`;
       }
       if (boardSport === 'pickleball') {
         const titles = r.p.titles.filter((t) => t.sport === boardSport).length;
@@ -63,7 +63,7 @@ function viewBoards() {
       : 'Ranked by points per game. FG % and 1s/2s come from the shot logs (games 2–4 on Dec 15).';
     body = `<div class="grid3">${podium}</div>
     <div class="row"><section class="card main-col"><h2>${SPORT_NAMES[boardSport]} standings</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${note}</p>
-    <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>
+    <div class="scroll${boardSport === 'rocketleague' ? ' wide ranked' : ''}"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${boardSport === 'rocketleague' ? '<p class="swipe">Swipe the table for shots, MVPs and demos →</p>' : ''}</section>
     <aside class="side-col">${boardSport === 'rocketleague' ? sideRecent('rocketleague') : sideChamps() + sideRecent('basketball')}</aside></div>`;
   }
   return `<section class="fade"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
@@ -339,10 +339,10 @@ function viewRLGame(g) {
     const rows = g.teams[t].slice().sort((a, b) => ((box[b] || {}).score || 0) - ((box[a] || {}).score || 0)).map((n) => {
       const b = box[n] || {};
       const vals = [b.score, b.goals, b.assists, b.saves, b.shots].concat(deep ? [b.demos, b.boost_avg] : []);
-      return `<tr><th scope="row" style="font-weight:600">${plink(n)}${b.mvp ? ' <span class="chip" style="background:var(--gold);color:#1B1D22;padding:3px 8px;font-size:11px">MVP</span>' : ''}<div class="mut" style="font-size:12px;font-weight:400">${esc(b.gamertag || '')}</div></th>${vals.map((v, i) => `<td class="num${i > 4 ? ' hide-sm' : ''}">${i === 0 ? `<b>${v ?? '—'}</b>` : (v ?? '—')}</td>`).join('')}</tr>`;
+      return `<tr><th scope="row" style="font-weight:600">${plink(n)}${b.mvp ? ' <span class="chip" style="background:var(--gold);color:#1B1D22;padding:3px 8px;font-size:11px">MVP</span>' : ''}<div class="mut" style="font-size:12px;font-weight:400">${esc(b.gamertag || '')}</div></th>${vals.map((v, i) => `<td class="num">${i === 0 ? `<b>${v ?? '—'}</b>` : (v ?? '—')}</td>`).join('')}</tr>`;
     }).join('');
     return `<section class="card main-col" style="flex:1 1 440px"><h2><i class="sw" style="background:${t ? 'var(--orange)' : 'var(--blue)'}"></i>${names[t]} · ${g.score[t]}</h2>
-      <div class="scroll"><table style="margin-top:8px"><thead><tr><th scope="col" style="width:34%">Player</th>${cols.map((c, i) => `<th scope="col" class="num${i > 4 ? ' hide-sm' : ''}">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+      <div class="scroll wide"><table style="margin-top:8px"><thead><tr><th scope="col" style="width:34%">Player</th>${cols.map((c, i) => `<th scope="col" class="num">${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>${deep ? '<p class="swipe">Swipe for demos and boost →</p>' : ''}</section>`;
   }).join('');
   const link = g.raw.ballchasing_id ? `<a class="card" href="${esc(g.raw.link)}" target="_blank" rel="noopener" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;text-decoration:none;font-weight:700;font-size:18px">Watch the 3D replay and full stats on ballchasing.com<span aria-hidden="true">↗</span></a>` : '';
   const others = D.games.filter((x) => x.session === g.session && x !== g && x.winner)
@@ -415,3 +415,12 @@ fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((log) => {
   route();
 }).catch(() => { $view.innerHTML = '<section class="card empty"><h2>Couldn\'t load the stats</h2><p>Try refreshing the page.</p></section>'; });
 }
+
+// phones: once a wide table is swiped, shade the pinned column's edge and drop the hint
+document.addEventListener('scroll', (e) => {
+  const t = e.target;
+  if (!t.classList || !t.classList.contains('wide')) return;
+  t.classList.toggle('moved', t.scrollLeft > 4);
+  const hint = t.nextElementSibling;
+  if (hint && hint.classList.contains('swipe') && t.scrollLeft > 4) hint.classList.add('gone');
+}, true);

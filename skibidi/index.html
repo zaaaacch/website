@@ -114,6 +114,19 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 .bk-champ{background:var(--gold);color:#1B1D22;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px}.bk-champ b{font-size:20px;line-height:1.15}.bk-champ a{color:#1B1D22}
 .empty{padding:36px;text-align:center;color:var(--mut)}
 @media(max-width:600px){.wrap{padding:0 16px}.podium{min-height:0;padding:20px}.podium .place{font-size:44px}.grid3{gap:12px}.bracket{grid-template-columns:minmax(0,1fr)!important}.bk-match[aria-hidden]{display:none}.run{grid-template-columns:minmax(0,1fr)}.run .chip{justify-self:start}.card,.hero{padding:20px}table{font-size:14px}th,td{padding:10px 6px}.hide-sm{display:none}}
+.swipe{display:none}
+@media(max-width:600px){
+.wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.wide table{min-width:max-content}
+.wide th,.wide td{white-space:nowrap}
+.wide tr>:first-child{position:sticky;left:0;z-index:1;background:var(--card);padding-left:20px}
+.wide:not(.ranked) tr>:first-child,.wide.ranked tr>:nth-child(2){padding-right:16px}
+.wide.ranked tr>:first-child{width:46px;min-width:46px;max-width:46px;box-sizing:border-box}
+.wide.ranked tr>:nth-child(2){position:sticky;left:46px;z-index:1;background:var(--card)}
+.wide:not(.ranked) tr>:first-child,.wide.ranked tr>:nth-child(2){transition:box-shadow .2s}
+.wide.moved:not(.ranked) tr>:first-child,.wide.moved.ranked tr>:nth-child(2){box-shadow:8px 0 10px -8px rgba(0,0,0,.45)}
+.swipe{display:block;margin:10px 0 0;font-size:13px;color:var(--mut);transition:opacity .3s}.swipe.gone{opacity:0}
+}
 @media(prefers-reduced-motion:no-preference){.fade{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4;transform:translateY(6px)}}}
 </style>
 </head>
@@ -130,7 +143,7 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 <main id="view"><p class="kick">Loading the stats…</p></main>
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
-<script src="stats.js?v=4"></script>
-<script src="app.js?v=10"></script>
+<script src="stats.js?v=5"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
