@@ -274,6 +274,42 @@
     return lines.slice(0, 3);
   }
 
+  /* ---------- Rivalries: any two players, against each other or together ---------- */
+  // close = decided by 2 or less (pickleball, basketball) or by 1 goal (Rocket League)
+  const isClose = (g) => margin(g) <= (g.sport === 'rocketleague' ? 1 : 2);
+  function rivalry(D, a, b, sport = 'all', mode = 'vs') {
+    const side = (g, n) => g.teams.findIndex((t) => t.includes(n));
+    const both = D.games.filter((g) => played(g) && (sport === 'all' || g.sport === sport) && side(g, a) >= 0 && side(g, b) >= 0);
+    const rows = (list) => list.map((g) => {
+      const i = side(g, a);
+      return { g, won: g.winner === i + 1, mine: g.score[i], theirs: g.score[1 - i], team: g.teams[i], opp: g.teams[1 - i] };
+    });
+    const vs = rows(both.filter((g) => side(g, a) !== side(g, b)));
+    const with_ = rows(both.filter((g) => side(g, a) === side(g, b)));
+    const list = mode === 'with' ? with_ : vs, other = mode === 'with' ? vs : with_;
+    const rec = (l) => ({ w: l.filter((r) => r.won).length, l: l.filter((r) => !r.won).length });
+    const bySport = SPORTS.map((k) => ({ sport: k, ...rec(list.filter((r) => r.g.sport === k)) })).filter((x) => x.w + x.l);
+    const close = list.filter((r) => isClose(r.g));
+    const current = (() => { let n = 0; const last = list.length ? list[list.length - 1].won : null; for (let i = list.length - 1; i >= 0 && list[i].won === last; i--) n++; return last === null ? 0 : (last ? n : -n); })();
+    const bigWin = (won) => list.filter((r) => r.won === won).sort((x, y) => margin(y.g) - margin(x.g) || y.g.order - x.g.order)[0] || null;
+    return { a, b, sport, mode, list, ...rec(list), bySport, close: { list: close, ...rec(close) }, ot: list.filter((r) => r.g.raw.overtime).length,
+      other: rec(other), otherCount: other.length, current, bestA: bigWin(true), bestB: bigWin(false), last: list.length ? list[list.length - 1].g : null };
+  }
+  // the pairings with the most games against each other (ties: closer series first)
+  function topRivalries(D, sport = 'all', limit = 6) {
+    const pairs = {};
+    D.games.filter((g) => played(g) && (sport === 'all' || g.sport === sport)).forEach((g) => {
+      g.teams[0].forEach((x) => g.teams[1].forEach((y) => {
+        if (isOut(x) || isOut(y)) return;
+        const [p, q] = [x, y].sort(), k = p + '|' + q;
+        const r = pairs[k] || (pairs[k] = { a: p, b: q, aw: 0, bw: 0 });
+        (g.winner === (g.teams[0].includes(p) ? 1 : 2)) ? r.aw++ : r.bw++;
+      }));
+    });
+    return Object.values(pairs).map((r) => ({ ...r, n: r.aw + r.bw }))
+      .sort((x, y) => y.n - x.n || Math.abs(x.aw - x.bw) - Math.abs(y.aw - y.bw) || (x.a + x.b).localeCompare(y.a + y.b)).slice(0, limit);
+  }
+
   /* ---------- On this day: same date, earlier years ---------- */
   function onThisDay(D, today = new Date()) {
     const md = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -291,7 +327,8 @@
       if (!byGame.has(hd.g.id)) byGame.set(hd.g.id, []);
       byGame.get(hd.g.id).push({ label: r.label, text: r.text, who: hd.name ? [hd.name] : hd.team, tied: r.holders.length > 1 });
     })));
-    return { ratings: rt, streaks: st, records: recs, recordsIn: (g) => byGame.get(g.id) || [], awards: awards(D, rt), recap: (s) => recap(D, rt, s), onThisDay: () => onThisDay(D) };
+    return { ratings: rt, streaks: st, records: recs, recordsIn: (g) => byGame.get(g.id) || [], awards: awards(D, rt), recap: (s) => recap(D, rt, s), onThisDay: () => onThisDay(D),
+      rivalry: (a, b, sport, mode) => rivalry(D, a, b, sport, mode), topRivalries: (sport, limit) => topRivalries(D, sport, limit) };
   }
 
   const api = { build, START };

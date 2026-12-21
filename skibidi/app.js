@@ -295,6 +295,69 @@ function viewRecords(path) {
       <div class="scroll"><table style="margin-top:8px"><thead><tr><th scope="col">Player</th><th scope="col">Last 5</th><th scope="col" class="num">Now</th><th scope="col" class="num hide-sm">Longest W</th><th scope="col" class="num hide-sm">Longest L</th></tr></thead><tbody>${streakRows}</tbody></table></div></section></section>`;
 }
 
+/* ---------- Rivalries: any two players, against each other or as teammates ---------- */
+const rivHref = (a, b, sport = 'all', mode = 'vs') => `#rivals/${D.players[a].slug}/${D.players[b].slug}/${sport}/${mode}`;
+function viewRivals(path) {
+  const names = Object.keys(D.players).sort();
+  const bySlug = (s) => Object.values(D.players).find((p) => p.slug === s);
+  const [sa, sb, sp, md] = (path || '').split('/');
+  let a = sa && bySlug(sa) ? bySlug(sa).name : null, b = sb && bySlug(sb) ? bySlug(sb).name : null;
+  if (!a || !b || a === b) { const top = I.topRivalries('all', 1)[0]; a = a && a !== (top && top.b) ? a : top.a; b = b && b !== a ? b : (top.a === a ? top.b : top.a); }
+  const shared = ['pickleball', 'basketball', 'rocketleague'].filter((k) => D.players[a].sports[k] && D.players[b].sports[k]);
+  const sport = shared.includes(sp) ? sp : 'all';
+  const mode = md === 'with' ? 'with' : 'vs', vs = mode === 'vs';
+  const r = I.rivalry(a, b, sport, mode), n = r.w + r.l;
+  const sname = sport === 'all' ? 'All sports' : SPORT_NAMES[sport];
+  const opt = (sel, other) => names.filter((x) => x !== other).map((x) => `<option value="${esc(D.players[x].slug)}"${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const pill = (href, label, on) => `<a class="pill" href="${href}"${on ? ' aria-current="page"' : ''} data-rvnav="1">${label}</a>`;
+  const picker = `<section class="card rv-pick">
+    <div class="rv-pair"><label class="rv-sel"><span class="mlab">Player</span><select data-rv="a" aria-label="First player">${opt(a, b)}</select></label>
+      <a class="rv-swap" href="${rivHref(b, a, sport, mode)}" data-rvnav="1" aria-label="Swap ${esc(a)} and ${esc(b)}"><span aria-hidden="true">⇄</span></a>
+      <label class="rv-sel"><span class="mlab">and</span><select data-rv="b" aria-label="Second player">${opt(b, a)}</select></label></div>
+    <div class="rv-opts"><div class="pills mp" role="group" aria-label="Sport">${pill(rivHref(a, b, 'all', mode), 'All sports', sport === 'all')}${shared.map((k) => pill(rivHref(a, b, k, mode), SPORT_NAMES[k], sport === k)).join('')}</div>
+      <div class="pills" role="group" aria-label="Against or together">${pill(rivHref(a, b, sport, 'vs'), 'Against', vs)}${pill(rivHref(a, b, sport, 'with'), 'Together', !vs)}</div></div></section>`;
+  // the scoreboard
+  const inSport = sport === 'all' ? '' : ' in ' + SPORT_NAMES[sport].toLowerCase();
+  const line = !n ? (vs ? `${esc(a)} and ${esc(b)} haven't played each other${inSport} yet.` : `${esc(a)} and ${esc(b)} haven't been teammates${inSport} yet.`)
+    : vs ? `${r.w === r.l ? `Dead even after ${n}.` : `${esc(r.w > r.l ? a : b)} leads by ${Math.abs(r.w - r.l)}.`} ${esc(a)} wins ${Math.round(100 * r.w / n)}% of the time.`
+    : `Together they win ${Math.round(100 * r.w / n)}% of the time.`;
+  const streak = Math.abs(r.current) >= 2 ? (vs ? `${esc(r.current > 0 ? a : b)} has won the last ${Math.abs(r.current)}` : `${r.current > 0 ? 'Won' : 'Lost'} their last ${Math.abs(r.current)} together`) : '';
+  const share = n ? Math.round(100 * r.w / n) : 50;
+  const board = `<section class="card rv-score main-col"><div class="rv-top"><span class="rv-k">${n} game${n === 1 ? '' : 's'} · ${sname}</span><span class="rv-k">${vs ? 'Against each other' : 'As teammates'}</span></div>
+    <div class="rv-nums"><div><b>${r.w}</b><span>${vs ? plink(a) : 'Wins'}</span></div><i aria-hidden="true"></i><div><b>${r.l}</b><span>${vs ? plink(b) : 'Losses'}</span></div></div>
+    ${n ? `<div class="rv-bar" role="img" aria-label="${esc(a)} ${share}%"><div style="width:${share}%"></div></div>` : ''}
+    <p class="rv-line">${!vs && n ? `${plink(a)} &amp; ${plink(b)}. ` : ''}${line}${streak ? ` ${streak}.` : ""}</p></section>`;
+  const sportRows = r.bySport.map((x) => { const t = x.w + x.l; return `<div class="rv-sp"><div class="rv-sph">${chip(x.sport)}<b>${x.w}–${x.l}</b></div><div class="rv-bar sm"><div style="width:${Math.round(100 * x.w / t)}%"></div></div></div>`; }).join('');
+  const tile = (v, l) => `<div><b>${v}</b><span class="mut">${l}</span></div>`;
+  const side1 = `<aside class="side-col"><section class="card"><h2>${vs ? 'By sport' : 'Together, by sport'}</h2>
+      <div class="legend" style="margin:8px 0 2px"><span><i class="sw" style="background:var(--blue)"></i>${vs ? esc(a) : 'Wins'}</span><span><i class="sw" style="background:var(--orange)"></i>${vs ? esc(b) : 'Losses'}</span></div>
+      ${sportRows || '<p class="mut" style="margin:10px 0 0">No games yet.</p>'}</section>
+    <section class="card"><div class="rv-tiles">${tile(r.close.w + r.close.l ? `${r.close.w}–${r.close.l}` : '—', vs ? `${esc(a)} in close games` : 'in close games')}${tile(r.ot, r.ot === 1 ? 'overtime' : 'overtimes')}
+      ${tile(r.current ? (r.current > 0 ? 'W' : 'L') + Math.abs(r.current) : '—', vs ? `${esc(a)}'s streak` : 'current streak')}${tile(r.last ? S.fmtDate(r.last.date) : '—', 'last played')}</div>
+      <p class="mut" style="margin:12px 0 0;font-size:13px">Close means decided by 2 or less, or by 1 goal in Rocket League.</p></section></aside>`;
+  // game log, from the first player's side
+  const log = r.list.slice().reverse().map((x) => {
+    const g = x.g, mates = x.team.filter((m) => m !== a && (vs || m !== b));
+    const withTxt = vs ? (mates.length ? `with ${mates.map(esc).join(', ')} ` : '') : (mates.length ? `+ ${mates.map(esc).join(', ')} ` : '');
+    return `<a class="game" href="${gameHref(g)}" style="text-decoration:none"><span class="wl ${x.won ? 'w' : 'l'}">${x.won ? 'W' : 'L'}</span>
+      <span class="who"><span style="display:block;font-weight:600">${withTxt}vs ${x.opp.map(esc).join(', ')}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${S.fmtDate(g.date)} · ${esc(gameLabel(g))}${g.stage ? '' : ''}${g.raw.overtime ? ' · OT' : ''}${isCloseUI(g) ? ' · close' : ''}</span></span>
+      <span class="sc">${x.mine}–${x.theirs}</span></a>`;
+  }).join('');
+  const big = (x, who) => x ? `<a class="rv-big" href="${gameHref(x.g)}"><span class="mut">${esc(who)}'s biggest win</span><b>${x.won ? x.mine : x.theirs}–${x.won ? x.theirs : x.mine}</b><span class="mut">${esc(SPORT_NAMES[x.g.sport])} · ${S.fmtDate(x.g.date)} · ${esc(gameLabel(x.g))}</span></a>` : '';
+  const otherN = r.other.w + r.other.l;
+  const flip = `<section class="card rv-flip"><h3>${vs ? 'What about as teammates?' : 'And against each other?'}</h3>
+    <p style="margin:8px 0 14px">${otherN ? (vs ? `${esc(a)} and ${esc(b)} are <b>${r.other.w}–${r.other.l}</b> on the same team${sport === 'all' ? '' : ' in ' + SPORT_NAMES[sport].toLowerCase()}.` : `Head to head, ${esc(a)} is <b>${r.other.w}–${r.other.l}</b> against ${esc(b)}${sport === 'all' ? '' : ' in ' + SPORT_NAMES[sport].toLowerCase()}.`) : (vs ? 'They haven\'t been on the same team yet.' : 'They haven\'t played each other yet.')}</p>
+    ${otherN ? `<a class="pill rv-go" href="${rivHref(a, b, sport, vs ? 'with' : 'vs')}" data-rvnav="1">See ${vs ? 'them together' : 'the head-to-head'} →</a>` : ''}</section>`;
+  const tops = I.topRivalries(sport, 6).map((t) => `<a class="rv-row${(t.a === a && t.b === b) || (t.a === b && t.b === a) ? ' on' : ''}" href="${rivHref(t.a, t.b, sport, 'vs')}" data-rvnav="1"><span><b>${esc(t.a)}</b> vs <b>${esc(t.b)}</b></span><span class="mut">${t.aw}–${t.bw} · ${t.n} games</span></a>`).join('');
+  const side2 = `<aside class="side-col">${flip}${r.bestA || r.bestB ? `<section class="card"><h2>Biggest wins</h2>${vs ? big(r.bestA, a) + big(r.bestB, b) : big(r.bestA, a + ' & ' + b)}</section>` : ''}
+    <section class="card"><h2>Most-played rivalries</h2><p class="mut" style="margin:6px 0 6px;font-size:14px">${sname}, by games against each other.</p>${tops}</section></aside>`;
+  return `<section class="fade"><p class="kick">Head to head · any two players</p><h1>Rivalries</h1>${picker}
+    <div class="row">${board}${side1}</div>
+    <div class="row"><section class="card main-col"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2>Every game</h2><span class="badge blue">From ${esc(a)}'s side</span></div>
+      <p class="mut" style="margin:6px 0 4px;font-size:15px">Newest first. Scores show ${esc(a)}'s team first. Tap a game to open it.</p>${log || `<p class="mut">No games ${vs ? 'against each other' : 'together'} yet.</p>`}</section>${side2}</div></section>`;
+}
+const isCloseUI = (g) => g.score && Math.abs(g.score[0] - g.score[1]) <= (g.sport === 'rocketleague' ? 1 : 2);
+
 /* ---------- Players ---------- */
 function viewPlayers() {
   const list = Object.values(D.players).sort((a, b) => b.titles.length - a.titles.length || (b.w / (b.w + b.l || 1)) - (a.w / (a.w + a.l || 1)));
@@ -346,7 +409,7 @@ function viewPlayer(path) {
   const h2h = Object.entries(p.h2h).sort((a, b) => (b[1].w + b[1].l) - (a[1].w + a[1].l) || a[0].localeCompare(b[0]));
   const h2hRows = h2h.map(([o, h]) => {
     const edge = h.w > h.l ? `<span style="color:var(--link);font-weight:700">${esc(p.name)}</span>` : h.w < h.l ? `<span style="color:var(--lossInk);font-weight:700">${esc(o)}</span>` : '<span class="mut">Even</span>';
-    return `<tr><th scope="row" style="font-weight:600">${plink(o)}</th><td class="num"><b>${h.w}–${h.l}</b></td><td>${edge}</td><td class="num mut hide-sm">${S.fmtDate(h.last)}</td></tr>`;
+    return `<tr><th scope="row" style="font-weight:600">${plink(o)}</th><td class="num">${D.players[o] ? `<a href="${rivHref(p.name, o)}" style="font-weight:800" aria-label="${esc(p.name)} vs ${esc(o)}: ${h.w}–${h.l}, see the rivalry">${h.w}–${h.l} →</a>` : `<b>${h.w}–${h.l}</b>`}</td><td>${edge}</td><td class="num mut hide-sm">${S.fmtDate(h.last)}</td></tr>`;
   }).join('');
   const recent = p.results.slice(-8).reverse().map((r) => {
     const g = r.g, link = gameHref(g);
@@ -829,6 +892,7 @@ function route() {
   if (h === 'leaderboards') html = viewBoards();
   else if (h === 'matches') html = viewMatches();
   else if (h === 'players') html = viewPlayers();
+  else if (h === 'rivals' || h.startsWith('rivals/')) { html = viewRivals(h.slice(7)); nav = 'rivals'; }
   else if (h === 'records' || h.startsWith('records/')) { html = viewRecords(h.slice(8)); nav = 'records'; }
   else if (h.startsWith('player-')) { html = viewPlayer(h.slice(7)); nav = 'players'; }
   else if (h.startsWith('game-')) { html = viewGame(h); nav = 'matches'; }
@@ -850,6 +914,15 @@ $view.addEventListener('click', (e) => {
     route();
     const again = document.querySelector(`[data-${key[0].replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${CSS.escape(key[1])}"]`);
     if (again) again.focus({ preventScroll: true });
+    return;
+  }
+  const rv = e.target.closest('a[data-rvnav]');
+  if (rv && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    const label = rv.getAttribute('aria-label') ? null : rv.textContent;
+    history.replaceState(null, '', rv.getAttribute('href')); route();
+    const again = [...document.querySelectorAll('a[data-rvnav]')].find((x) => x.getAttribute('aria-current') === 'page' && x.textContent === label) || document.querySelector('.rv-swap');
+    if (again && (label || rv.classList.contains('rv-swap'))) again.focus({ preventScroll: true });
     return;
   }
   const sc = e.target.closest('[data-sclose],[data-sall]');
@@ -881,6 +954,14 @@ addEventListener('hashchange', () => {
   const y = history.state && typeof history.state.y === 'number' ? history.state.y : 0;
   route();
   scrollTo(0, y);
+});
+$view.addEventListener('change', (e) => {
+  const s = e.target.closest('select[data-rv]');
+  if (!s) return;
+  const [, sa, sb, sp, md] = (location.hash.match(/^#rivals\/([^/]+)\/([^/]+)\/([^/]+)\/([^/]+)/) || []);
+  const cur = { a: document.querySelector('select[data-rv="a"]').value, b: document.querySelector('select[data-rv="b"]').value };
+  history.replaceState(null, '', `#rivals/${cur.a}/${cur.b}/${sp || 'all'}/${md || 'vs'}`); route();
+  const again = document.querySelector(`select[data-rv="${s.dataset.rv}"]`); if (again) again.focus();
 });
 $view.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('mfilters')) M.open = e.target.open; }, true);
 

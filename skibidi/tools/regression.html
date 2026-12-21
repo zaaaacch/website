@@ -55,17 +55,26 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
     if (k.w + k.l !== n) pbad.push(`${p.name} + ${m} in ${sport}: ${k.w + k.l} vs ${n}`);
   })));
   test('Partner records are counted per sport', !pbad.length, pbad.join('\n'));
+  const rivbad = [];
+  Object.values(D.players).forEach((x) => Object.entries(x.h2h).forEach(([o2, h]) => {
+    if (!D.players[o2]) return;
+    const r = I.rivalry(x.name, o2), back = I.rivalry(o2, x.name);
+    if (r.w !== h.w || r.l !== h.l) rivbad.push(`${x.name} vs ${o2}: rivalry ${r.w}-${r.l}, head-to-head ${h.w}-${h.l}`);
+    if (back.w !== r.l || back.l !== r.w) rivbad.push(`${x.name}/${o2} not symmetric`);
+    if (r.bySport.reduce((t, k) => t + k.w + k.l, 0) !== r.w + r.l) rivbad.push(`${x.name} vs ${o2}: sports don't add up`);
+  }));
+  test('Rivalry records match the head-to-head table, both ways', !rivbad.length, rivbad.join('\n'));
   // forfeits and unplayed games never touch ratings, streaks or records
   const notPlayed = D.games.filter((g) => g.status !== 'played');
   test('Forfeits and skipped games never move a rating', notPlayed.every((g) => !I.ratings.deltas.has(g.id)), notPlayed.filter((g) => I.ratings.deltas.has(g.id)).map((g) => g.id).join(', '));
   test('Forfeits and skipped games never hold a record', notPlayed.every((g) => !I.recordsIn(g).length));
   // displayed rating change always equals the difference of the displayed numbers
-  const rbad = [];
+  const rvbad = [];
   Object.entries(I.ratings.R).forEach(([sport, ps]) => Object.entries(ps).forEach(([n, p]) => p.history.forEach((h) => {
     const shown = Math.round(h.rating) - Math.round(h.rating - h.delta);
-    if (!Number.isFinite(shown)) rbad.push(`${sport} ${n} ${h.g.id}`);
+    if (!Number.isFinite(shown)) rvbad.push(`${sport} ${n} ${h.g.id}`);
   })));
-  test('Every rating change is finite', !rbad.length, rbad.join('\n'));
+  test('Every rating change is finite', !rvbad.length, rvbad.join('\n'));
   // win-loss totals are independent of play order
   const wl = Object.values(D.players).reduce((s, p) => s + p.w + p.l, 0);
   const shuffled = Stats.build({ sessions: log.sessions.map((s) => ({ ...s, games: s.games.slice().reverse() })) });
@@ -108,6 +117,11 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   const slug = (g) => `game-${g.session.id}-${g.num}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
   const hashes = ['leaderboards', 'matches', 'players', 'records', ...['pickleball', 'basketball', 'rocketleague'].map((k) => 'records/' + k)];
   D.games.forEach((g) => hashes.push(slug(g)));
+  // Rivalries: every pair, against and together, plus each sport for the most-played pair
+  hashes.push('rivals');
+  const ps = Object.values(D.players);
+  ps.forEach((x, i) => ps.slice(i + 1).forEach((y) => ['vs', 'with'].forEach((m) => hashes.push(`rivals/${x.slug}/${y.slug}/all/${m}`))));
+  ['pickleball', 'basketball', 'rocketleague'].forEach((k) => { const t = I.topRivalries(k, 1)[0]; if (t) hashes.push(`rivals/${D.players[t.a].slug}/${D.players[t.b].slug}/${k}/vs`); });
   Object.values(D.players).forEach((p) => {
     hashes.push('player-' + p.slug);
     Object.keys(p.sports).forEach((k) => {
@@ -130,7 +144,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
     w.location.hash = h; await new Promise((ok) => setTimeout(ok, 40));
     w.document.querySelectorAll('main a[href^="#"]').forEach((a) => {
       const t = a.getAttribute('href').slice(1);
-      if (!hashes.includes(t) && !/^records\/[a-z]+\/[a-z0-9-]+$/.test(t)) dead.add(`${h} -> #${t}`);
+      if (!hashes.includes(t) && !/^records\/[a-z]+\/[a-z0-9-]+$/.test(t) && !/^rivals\//.test(t)) dead.add(`${h} -> #${t}`);
     });
   }
   test('Links on Matches, Records and Players all lead to real pages', !dead.size, [...dead].join('\n'));
