@@ -41,14 +41,14 @@ function viewBoards() {
         <div style="margin-top:auto"><div class="big">${esc(r.p.name)}</div><div style="margin-top:6px;opacity:.85">${line}</div></div></a>`;
     }).join('');
     const head = boardSport === 'rocketleague'
-      ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num" style="white-space:nowrap">Avg score</th><th scope="col" class="num">Goals</th><th scope="col" class="num">Assists</th><th scope="col" class="num">Saves</th><th scope="col" class="num hide-sm">MVPs</th><th scope="col" class="num hide-sm">Demos</th><th scope="col" class="num hide-sm" title="Average boost held">Boost</th><th scope="col" class="num">Record</th>`
+      ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num" style="white-space:nowrap">Avg score</th><th scope="col" class="num">Goals</th><th scope="col" class="num">Assists</th><th scope="col" class="num">Saves</th><th scope="col" class="num hide-sm">Shots</th><th scope="col" class="num hide-sm">MVPs</th><th scope="col" class="num hide-sm">Demos</th><th scope="col" class="num">Record</th>`
       : boardSport === 'pickleball'
       ? `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Record</th><th scope="col" class="num">Win %</th><th scope="col" class="num hide-sm">${boardSport === 'rocketleague' ? 'Goals' : 'Points'}</th><th scope="col" class="num">Diff</th><th scope="col" class="num hide-sm">Titles</th>`
       : `<th scope="col" style="width:7%">#</th><th scope="col">Player</th><th scope="col" class="num">Pts / game</th><th scope="col" class="num">FG %</th><th scope="col" class="num hide-sm">1s</th><th scope="col" class="num hide-sm">2s</th><th scope="col" class="num">Record</th>`;
     const rows = list.map((r, i) => {
       const s = r.s, who = `<a class="pl" href="#player-${esc(r.p.slug)}"><span class="av sm">${esc(r.p.initials)}</span>${esc(r.p.name)}</a>`;
       if (boardSport === 'rocketleague') {
-        return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400;white-space:nowrap">${who}</th><td class="num"><b>${S.avgScore(s).toFixed(0)}</b></td><td class="num">${s.goals}</td><td class="num">${s.assists}</td><td class="num">${s.saves}</td><td class="num hide-sm">${s.mvps || ''}</td><td class="num hide-sm">${s.demos}</td><td class="num hide-sm">${s.boostGames ? (s.boostSum / s.boostGames).toFixed(1) : '—'}</td><td class="num">${rec(s)}</td></tr>`;
+        return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400;white-space:nowrap">${who}</th><td class="num"><b>${S.avgScore(s).toFixed(0)}</b></td><td class="num">${s.goals}</td><td class="num">${s.assists}</td><td class="num">${s.saves}</td><td class="num hide-sm">${s.shots}</td><td class="num hide-sm">${s.mvps || ''}</td><td class="num hide-sm">${s.demos}</td><td class="num">${rec(s)}</td></tr>`;
       }
       if (boardSport === 'pickleball') {
         const titles = r.p.titles.filter((t) => t.sport === boardSport).length;
@@ -57,7 +57,7 @@ function viewBoards() {
       return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num"><b>${S.ppg(s).toFixed(1)}</b></td><td class="num">${s.fga ? Math.round(100 * s.fgm / s.fga) + '%' : '—'}</td><td class="num hide-sm">${s.oneM}/${s.oneA}</td><td class="num hide-sm">${s.twoM}/${s.twoA}</td><td class="num">${rec(s)}</td></tr>`;
     }).join('');
     const note = boardSport === 'rocketleague'
-      ? 'Ranked by average in-game score. Every private match counts, uneven teams included. Demos = total demolitions, Boost = average boost held. Stats from the replays on ballchasing.com.'
+      ? 'Ranked by average in-game score. Every private match counts, uneven teams included. Demos = total demolitions. Click any game for its full scoreboard. Stats from the replays on ballchasing.com.'
       : boardSport === 'pickleball'
       ? 'Every game played: round robin, playoffs and scrimmages. Forfeits don\'t count.'
       : 'Ranked by points per game. FG % and 1s/2s come from the shot logs (games 2–4 on Dec 15).';
