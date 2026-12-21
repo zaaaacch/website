@@ -203,7 +203,7 @@
     const withShots = (x) => x.res.some((r) => r.g.box && r.g.box[x.name] && typeof r.g.box[x.name].fga === 'number');
     const fg = (x) => { const m = sum(box(x, 'fgm')), a = sum(box(x, 'fga')); return a >= 10 ? m / a : null; };
     out.basketball = [
-      award('Bucket Getter', 'Most points per game', per('basketball', (x) => avg(x, 'points')), (v) => `${v.toFixed(1)} points a game`),
+      award('Bucket Getter', 'Most points per game', per('basketball', (x) => { const v = x.res.map((r) => ((r.g.overall.box || {})[x.name] || {}).points).filter((n) => typeof n === 'number'); return v.length ? sum(v) / v.length : null; }), (v) => `${v.toFixed(1)} points a game`),
       award('Efficient', 'Best FG %, 10+ shots', per('basketball', fg, { extra: withShots }), (v) => `${Math.round(v * 100)}% from the field`),
       award('Green Light', `Most shots per game (${tracked('fga')} games with a shot log)`, per('basketball', (x) => avgKnown(x, 'fga'), { extra: withShots }), (v) => `${v.toFixed(1)} shots a game`),
       award('Twos Specialist', `Most 2s made (${tracked('two_made')} games with a shot log)`, per('basketball', (x) => sum(known(x, 'two_made')), { extra: withShots }), (v) => `${v} twos`),

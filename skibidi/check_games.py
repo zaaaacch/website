@@ -70,7 +70,10 @@ for s in sessions:
             for n in teams[0] + teams[1]:
                 if n not in box: err(f"{where(g)}: no stats line for {n}")
             if sum(1 for b in box.values() if b.get("mvp")) > 1: err(f"{where(g)}: more than one MVP")
-        if s.get("sport") == "basketball" and status == "played" and not g.get("history_only"):
+        if s.get("sport") == "basketball" and status == "played" and not g.get("history_only") and not g.get("players") and g.get("overall_score"):
+            o = g["overall_score"]
+            if len(o) != 2 or o[g["winner"] - 1] <= o[2 - g["winner"]]: err(f"{where(g)}: overall_score {o} doesn't match winner {g['winner']}")
+        elif s.get("sport") == "basketball" and status == "played" and not g.get("history_only"):
             box = g.get("players") or {}
             for n in teams[0] + teams[1]:
                 if n not in box: warn(f"{where(g)}: no box score line for {n}")

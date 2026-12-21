@@ -44,7 +44,7 @@ const recordBadges = (g, big) => {
 const teamNames = (g) => g.raw.team_names || ['Blue', 'Orange'];
 // scored in 2s and 3s: shown as played, counted as 1s and 2s everywhere else
 const converted = (g) => (g.raw.point_values || [])[0] === 2;
-const convNote = (g) => { const b = g.overall.score; return `Counts as ${b[0]}–${b[1]} in overall stats (2s as 1s, 3s as 2s)`; };
+const convNote = (g) => { const b = g.overall.score; return `Counts as ${g.raw.overall_score ? 'about ' : ''}${b[0]}–${b[1]} in overall stats (2s as 1s, 3s as 2s)`; };
 const hasFlow = (g) => g.sport === 'basketball' && Array.isArray(g.raw.events) && g.raw.events.length > 0;
 
 /* ---------- Leaderboards ---------- */
@@ -216,7 +216,7 @@ function viewMatches() {
   // Closest / biggest wins: one flat list across every session
   if (M.sort === 'close' || M.sort === 'blow') {
     const list = scored.slice().sort((x, y) => (M.sort === 'close' ? margin(x) - margin(y) : margin(y) - margin(x)) || y.order - x.order);
-    const rows = list.map((g) => `<div class="mctx">${chip(g.sport)}<span class="mut">${S.fmtDate(g.date)} · ${esc(g.stage ? g.stage.charAt(0).toUpperCase() + g.stage.slice(1) : 'Game ' + g.num)} · won by ${Math.abs(g.score[0] - g.score[1])}${converted(g) ? ` (${margin(g)} in 1s and 2s)` : ''}</span></div>${matchRow(g)}`).join('');
+    const rows = list.map((g) => `<div class="mctx">${chip(g.sport)}<span class="mut">${S.fmtDate(g.date)} · ${esc(g.stage ? g.stage.charAt(0).toUpperCase() + g.stage.slice(1) : 'Game ' + g.num)} · won by ${Math.abs(g.score[0] - g.score[1])}${converted(g) ? ` (${g.raw.overall_score ? 'about ' : ''}${margin(g)} in 1s and 2s)` : ''}</span></div>${matchRow(g)}`).join('');
     return `<section class="fade"><p class="kick">${M.sort === 'close' ? 'Tightest finishes first' : 'Biggest margins first'}</p><h1>Matches</h1>${bar}<section class="card session">${rows}</section></section>`;
   }
   const asc = M.sort === 'old';
@@ -471,11 +471,11 @@ function sportTiles(sport, a) {
   ];
   if (sport === 'basketball') return [
     [rec(a), 'record', `${pctTxt(a)} win rate`],
-    [per(a.pts, a.ptsG), 'points a game', `${a.pts} total`],
+    [per(a.pts, a.ptsG), 'points a game', a.ptsG ? `${a.pts} total` : 'not logged'],
     [a.fga ? `${a.fgm}/${a.fga}` : '—', 'field goals', `${pctOf(a.fgm, a.fga)} FG`],
     [a.oneA ? `${a.oneM}/${a.oneA}` : '—', '1s made', pctOf(a.oneM, a.oneA)],
     [a.twoA ? `${a.twoM}/${a.twoA}` : '—', '2s made', pctOf(a.twoM, a.twoA)],
-    [a.best, 'best game', 'points'],
+    [a.ptsG ? a.best : '—', 'best game', 'points'],
   ];
   const bp = Object.entries(a.partners).filter(([, k]) => k.w + k.l >= 2).sort((x, y) => y[1].w / (y[1].w + y[1].l) - x[1].w / (x[1].w + x[1].l) || y[1].w - x[1].w)[0];
   return [
@@ -488,7 +488,7 @@ function sportTiles(sport, a) {
 
 function sessionCols(sport) {
   if (sport === 'rocketleague') return [['Games', (a) => a.g], ['Record', rec], ['Avg score', (a) => per0(a.score, a.rlG)], ['Goals', (a) => a.goals], ['Assists', (a) => a.assists], ['Saves', (a) => a.saves], ['MVPs', (a) => a.mvps || '']];
-  if (sport === 'basketball') return [['Games', (a) => a.g], ['Record', rec], ['Pts', (a) => a.pts], ['PPG', (a) => per(a.pts, a.ptsG)], ['FG', (a) => a.fga ? `${a.fgm}/${a.fga}` : '—'], ['FG %', (a) => pctOf(a.fgm, a.fga)]];
+  if (sport === 'basketball') return [['Games', (a) => a.g], ['Record', rec], ['Pts', (a) => (a.ptsG ? a.pts : '—')], ['PPG', (a) => per(a.pts, a.ptsG)], ['FG', (a) => a.fga ? `${a.fgm}/${a.fga}` : '—'], ['FG %', (a) => pctOf(a.fgm, a.fga)]];
   return [['Games', (a) => a.g], ['Record', rec], ['Points', (a) => `${a.pf}–${a.pa}`], ['Diff', (a) => signed(a.pf - a.pa)]];
 }
 
@@ -500,7 +500,7 @@ function gameRow(p, sport, r) {
   const res = `<span class="wl ${r.won ? 'w' : 'l'}" style="display:inline-grid;width:26px;height:26px;font-size:12px;margin-right:6px">${r.won ? 'W' : 'L'}</span>${r.mine}–${r.theirs}`;
   let cells = [];
   if (sport === 'rocketleague') cells = [b.score ?? '—', b.goals ?? '—', b.assists ?? '—', b.saves ?? '—', b.shots ?? '—', b.demos ?? '—', typeof b.boost_avg === 'number' ? b.boost_avg.toFixed(1) : '—', b.mvp ? '<span class="chip" style="background:var(--gold);color:#1B1D22;padding:3px 8px;font-size:11px">MVP</span>' : ''];
-  const conv = converted(g) && g.overall.box[p.name];
+  const conv = converted(g) && g.overall.box && g.overall.box[p.name];
   if (sport === 'basketball') cells = [conv ? `${conv.points}</b><div class="mut" style="font-size:12px">${b.points} in 2s and 3s</div><b>` : b.points ?? '—', typeof b.fga === 'number' ? `${b.fgm}/${b.fga}` : '—', typeof b.fga === 'number' ? pctOf(b.fgm, b.fga) : (b.fg_percent_displayed != null ? b.fg_percent_displayed + '%' : '—'), typeof b.one_attempted === 'number' ? `${b.one_made}/${b.one_attempted}` : '—', typeof b.two_attempted === 'number' ? `${b.two_made}/${b.two_attempted}` : '—'];
   return `<tr><th scope="row" style="font-weight:400">${who}</th><td class="num" style="white-space:nowrap">${res}</td>${cells.map((c, i) => `<td class="num">${i === 0 ? `<b>${c}</b>` : c}</td>`).join('')}</tr>`;
 }
@@ -510,7 +510,7 @@ function gameCard(p, sport, r) {
   const mates = r.team.filter((n) => n !== p.name);
   let line = '';
   if (sport === 'rocketleague') line = `<b>${b.score ?? '—'}</b> score · ${b.goals ?? 0}G ${b.assists ?? 0}A ${b.saves ?? 0}Sv ${b.shots ?? 0}Sh · ${b.demos ?? 0} demo${b.demos === 1 ? '' : 's'}${typeof b.boost_avg === 'number' ? ` · ${b.boost_avg.toFixed(0)} boost` : ''}`;
-  const conv = converted(g) && g.overall.box[p.name];
+  const conv = converted(g) && g.overall.box && g.overall.box[p.name];
   if (sport === 'basketball') line = `<b>${conv ? conv.points : b.points ?? '—'}</b> pts${conv ? ` (${b.points} in 2s and 3s)` : ''}${typeof b.fga === 'number' ? ` · ${b.fgm}/${b.fga} FG · 1s ${b.one_made}/${b.one_attempted} · 2s ${b.two_made}/${b.two_attempted}` : ''}`;
   return `<a class="gcard" href="${link}"><div class="gtop"><span style="font-weight:800">${S.fmtDate(g.date)} · ${esc(g.stage || 'Game ' + g.num)}</span>${b.mvp ? '<span class="chip" style="background:var(--gold);color:#1B1D22;padding:3px 8px;font-size:11px">MVP</span>' : ''}<span class="gres"><span class="wl ${r.won ? 'w' : 'l'}" style="display:inline-grid;width:24px;height:24px;font-size:11px">${r.won ? 'W' : 'L'}</span>${r.mine}–${r.theirs}</span></div>
     <div class="mut" style="font-size:13px">${mates.length ? 'with ' + esc(mates.join(', ')) + ' · ' : ''}vs ${esc(r.opp.join(', '))}</div>${line ? `<div style="font-size:14px;margin-top:4px">${line}</div>` : ''}</a>`;
@@ -756,6 +756,8 @@ function viewGame(slug) {
       <p class="mut flowhint">Hover over the chart, or tap and drag on a phone, to see each basket: who scored, what it was worth and the score after it.</p></section>
     <section class="card" style="margin-top:20px"><h2>Scoring runs</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Unanswered points, three or more in a row.</p>${runRows || '<p class="mut">No runs of 3+ points.</p>'}</section>`;
     requestAnimationFrame(() => drawFlow(a, bigRuns[0], names, makesOnly));
+  } else if (!g.box && g.counted) {
+    flow = `<section class="card" style="margin-top:20px"><h2>Final score only</h2><p class="mut" style="margin:6px 0 0">Nobody's points were logged for this one. It counts toward records, ratings and streaks, but not points or shooting.${converted(g) ? ' ' + convNote(g) + '.' : ''}</p></section>`;
   } else if (g.raw.history_only) {
     flow = `<section class="card" style="margin-top:20px"><h2>Final score only</h2><p class="mut" style="margin:6px 0 0">Nobody's points were logged for this one. It's here for the history and doesn't count toward anyone's record, rating or stats.</p></section>`;
   } else {

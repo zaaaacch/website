@@ -18,7 +18,9 @@
 
   // The version of a game that overall stats read: { score, box, events }. Same as what was
   // logged, except that 2s-and-3s games are converted to 1s and 2s (one point off every basket).
+  // With no baskets logged, `overall_score` in the log gives an estimated converted score.
   function overall(g) {
+    if (g.overall_score) return { score: g.overall_score, box: null, events: null };
     if ((g.point_values || [])[0] !== 2 || !g.players) return { score: g.score, box: g.players || null, events: g.events || null };
     const made = [0, 0];
     const events = (g.events || []).map((e) => {

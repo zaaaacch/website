@@ -45,6 +45,7 @@ Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibi
 - `events` (optional shot log, in order): `{"shot", "player", "team" (1|2), "value" (1|2), "made", "score_after": [a, b]}`. With events, the game gets the score-flow chart, runs, lead changes and largest leads. Without them, just the box score.
 - **Scored in 2s and 3s?** Log the real score, set `"point_values": [2, 3]` on the game, and give each player `{"points", "made_2", "made_3"}`. The game's own page shows the real score. Every overall stat (points per game, records, ratings) counts a 2 as 1 and a 3 as 2.
 - **Only makes logged?** Set `"misses_tracked": false` and put just the made baskets in `events`. The game is left out of FG % and shot awards.
+- **Final score only, but it should count?** Leave out `players` and `events`. It counts toward records, ratings and streaks, not points or shooting. If it was scored in 2s and 3s, set `point_values` and add `overall_score`, an estimate of the score in 1s and 2s (about 54% of the real score).
 - **Final score only, for the history?** Set `"history_only": true` and `"include_in_scoring": false`. It shows in Matches with a game page, and nothing else changes.
 - `team_names` (optional): `["Dream Team", "Team Cooper"]`, used on the game page instead of Blue and Orange.
 

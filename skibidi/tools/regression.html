@@ -116,6 +116,13 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   eq('Converted points: Ian and Cooper', ['Ian', 'Cooper'].map((n) => old.overall.box[n].points), [14, 12]);
   const without = Stats.build({ ...log, sessions: log.sessions.filter((s) => s !== old.session) });
   eq('It adds no shots to anyone', Object.values(D.players).map((p) => (p.sports.basketball || {}).fga || 0), Object.keys(D.players).map((n) => (((without.players[n] || { sports: {} }).sports.basketball || {}).fga || 0)));
+  const d26 = D.games.find((g) => g.id === '2025-12-26-basketball-01#1');
+  const no26 = Stats.build({ ...log, sessions: log.sessions.filter((s) => s !== d26.session) });
+  const all11 = d26.teams.flat();
+  test('Dec 26 counts as one game for all 11 players', d26.counted && all11.length === 11 && all11.every((n) => { const a = D.players[n], b = no26.players[n]; return a.w + a.l === b.w + b.l + 1; }));
+  eq('Dec 26 changes nobody\'s points or shooting', all11.map((n) => { const s = D.players[n].sports.basketball; return [s.pts, s.ptsGames, s.fga, s.fgm]; }), all11.map((n) => { const s = no26.players[n].sports.basketball; return [s.pts, s.ptsGames, s.fga, s.fgm]; }));
+  const bg = I.awards.basketball.find((a) => a.title === 'Bucket Getter');
+  if (bg) eq('Bucket Getter matches the leaderboard average', bg.value.toFixed(3), Stats.ppg(D.players[bg.names[0]].sports.basketball).toFixed(3));
   const hist = D.games.filter((g) => g.raw.history_only);
   const noHist = Stats.build({ ...log, sessions: log.sessions.filter((s) => !s.games.some((g) => g.history_only)) });
   const sum = (d) => Object.values(d.players).map((p) => [p.name, p.w, p.l, p.sports, p.partners, p.h2h]);

@@ -40,8 +40,15 @@
             "Dream Team",
             "Team Cooper"
           ],
-          "history_only": true,
-          "include_in_scoring": false
+          "point_values": [
+            2,
+            3
+          ],
+          "overall_score": [
+            25,
+            21
+          ],
+          "overall_score_source": "Estimated: 46-38 scaled by how the Dec 30, 2025 game converted (87 points became 47)."
         }
       ]
     },
