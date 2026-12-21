@@ -40,15 +40,22 @@ def key():
     return k
 
 
+class QuotaError(Exception): pass
+
+
 def call(method, url, k, body=None, ctype=None):
-    for attempt in range(6):
+    for attempt in range(10):
         req = urllib.request.Request(url, data=body, method=method, headers={'Authorization': k, 'User-Agent': 'skibidi-stats-sync'})
         if ctype: req.add_header('Content-Type', ctype)
         try:
             with urllib.request.urlopen(req, timeout=60) as r: return r.status, json.loads(r.read() or b'{}')
         except urllib.error.HTTPError as e:
             data = json.loads(e.read() or b'{}') if e.headers.get('Content-Type', '').startswith('application/json') else {}
-            if e.code == 429: time.sleep(2 + attempt * 3); continue
+            if e.code == 429 and data.get('window') == 'day':  # daily quota: retrying won't help
+                raise QuotaError(data.get('error') or 'daily upload quota reached')
+            if e.code == 429:  # rate limited: back off, honouring Retry-After when given
+                wait = int(e.headers.get('Retry-After') or 0) or min(120, 5 * 2 ** attempt)
+                print(f'    ballchasing says slow down, waiting {wait}s...', flush=True); time.sleep(wait); continue
             return e.code, data
     return 429, {}
 
@@ -200,12 +207,15 @@ def main():
         for f in new: print('  would upload', os.path.basename(f))
         return
     k = key()
-    for f in new:
-        rid, dup = upload(f, k)
+    for i, f in enumerate(new):
+        try: rid, dup = upload(f, k)
+        except QuotaError as e:
+            print(f'  ballchasing: {e}\n  {len(new) - i} replay(s) left for next time; run this again tomorrow.')
+            break
         ups[os.path.basename(f)] = rid
         save(UPLOADS, ups)
         print(f"  {'already on ballchasing' if dup else 'uploaded'}: {os.path.basename(f)} -> {rid}")
-        time.sleep(0.6)
+        time.sleep(2)
     rebuild(k)
     print('Next: python ../check_games.py ../games.json, then commit and push.')
 
