@@ -99,18 +99,23 @@ function sideChamps() {
   return `<section class="hero" style="display:block;padding:26px"><p class="kick mut" style="color:#A9ADA4">Tournament champions</p>
     ${s.map((x) => `<div style="padding:14px 0;border-bottom:1px solid #33363C"><div class="big" style="font-size:24px">${x.champions.map((n) => `<a href="#player-${esc(D.players[n].slug)}" style="color:#ECEEE8;text-decoration:none">${esc(n)}</a>`).join(' & ')}</div><div style="font-size:14px;color:#D3D6CE;margin-top:4px">${esc(SPORT_NAMES[x.sport])} · ${S.fmtDate(x.date)}</div></div>`).join('')}</section>`;
 }
+// Every counted game of a sport, newest first, straight from the log. The newest few show;
+// the rest sit behind "Show all", so no game is ever left out.
+const sportGames = (sport) => D.games.filter((x) => x.sport === sport && x.counted).reverse();
+const gameList = (rows, first) => rows.slice(0, first).join('') + (rows.length > first
+  ? `<details class="allg"><summary>Show all ${rows.length} games</summary>${rows.slice(first).join('')}</details>` : '');
 function sidePickle() {
-  const g = D.games.filter((x) => x.sport === 'pickleball' && x.counted).slice(-5).reverse();
+  const g = sportGames('pickleball');
   if (!g.length) return '';
   return `<section class="card"><h2>Latest games</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">The most recent pickleball results.</p>
-    ${g.map((x) => { const w = x.winner - 1; return `<a class="game" href="${gameHref(x)}" style="text-decoration:none"><span class="who"><b>${x.teams[w].map(esc).join(' & ')}</b> <span class="mut">beat ${x.teams[1 - w].map(esc).join(' & ')}</span><span class="mut" style="display:block;font-size:13px">${S.fmtDate(x.date)} · ${esc(x.stage || 'game ' + x.num)}</span></span><span class="sc">${x.score[w]}–${x.score[1 - w]}</span></a>`; }).join('')}</section>`;
+    ${gameList(g.map((x) => { const w = x.winner - 1; return `<a class="game" href="${gameHref(x)}" style="text-decoration:none"><span class="who"><b>${x.teams[w].map(esc).join(' & ')}</b> <span class="mut">beat ${x.teams[1 - w].map(esc).join(' & ')}</span><span class="mut" style="display:block;font-size:13px">${S.fmtDate(x.date)} · ${esc(x.stage || 'game ' + x.num)}</span></span><span class="sc">${x.score[w]}–${x.score[1 - w]}</span></a>`; }), 5)}</section>`;
 }
 function sideRecent(sport) {
-  const g = D.games.filter((x) => x.sport === sport && x.counted).slice(-(sport === 'rocketleague' ? 6 : 4)).reverse();
+  const g = sportGames(sport);
   if (!g.length) return '';
   const rl = sport === 'rocketleague';
-  return `<section class="card"><h2>${rl ? 'Latest games' : 'Basketball breakdowns'}</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">${rl ? 'Full scoreboard and replay link for each game.' : 'Score flow, runs and box score for each game.'}</p>
-    ${g.map((x) => `<a class="game" href="#${gameSlug(x)}" style="text-decoration:none"><span class="who"><b>Game ${x.num}</b> <span class="mut">· ${S.fmtDate(x.date)}</span></span><span class="sc">${x.score[0]}–${x.score[1]}</span><span aria-hidden="true">→</span></a>`).join('')}</section>`;
+  return `<section class="card"><h2>${rl ? 'Latest games' : 'Basketball breakdowns'}</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">${rl ? 'Full scoreboard and replay link for each game.' : 'Every game, with score flow, runs and box score where they were logged.'}</p>
+    ${gameList(g.map((x) => `<a class="game" href="#${gameSlug(x)}" style="text-decoration:none"><span class="who"><b>Game ${x.num}</b> <span class="mut">· ${S.fmtDate(x.date)}</span></span><span class="sc">${x.score[0]}–${x.score[1]}</span><span aria-hidden="true">→</span></a>`), 6)}</section>`;
 }
 
 /* ---------- Matches ---------- */

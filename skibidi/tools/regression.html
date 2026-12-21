@@ -172,6 +172,35 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   }
   test('Links on Matches, Records and Players all lead to real pages', !dead.size, [...dead].join('\n'));
 
+  /* ---------- every game in the log shows up in every list ---------- */
+  group('Every logged game shows up everywhere');
+  const wait = () => new Promise((ok) => setTimeout(ok, 40));
+  const has = (g, root) => !!root.querySelector(`a[href="#${slug(g)}"]`);
+  const main = () => w.document.querySelector('main');
+  const saved = ['crew-board', 'crew-closed'].map((k) => [k, localStorage.getItem(k)]);
+  const missing = [];
+  w.location.hash = 'leaderboards'; await wait();
+  for (const k of ['pickleball', 'basketball', 'rocketleague']) {
+    main().querySelector(`[data-board="${k}"]`).click(); await wait();
+    D.games.filter((g) => g.sport === k && g.counted).forEach((g) => { if (!has(g, main().querySelector('aside'))) missing.push(`Leaderboards side box: ${g.id}`); });
+  }
+  w.location.hash = 'matches'; await wait();
+  for (const s of D.sessions) {
+    const btn = () => [...main().querySelectorAll('[data-sclose]')].find((b) => b.dataset.sclose === s.id);
+    const wasShut = btn() && btn().getAttribute('aria-expanded') === 'false';
+    if (wasShut) { btn().click(); await wait(); }
+    const all = [...main().querySelectorAll('[data-stab]')].find((b) => b.dataset.stab === `${s.id}|all`);
+    if (all) { all.click(); await wait(); }
+    D.games.filter((g) => g.session === s && g.winner && g.status === 'played').forEach((g) => { if (!has(g, main())) missing.push(`Matches: ${g.id}`); });
+    if (wasShut) { btn().click(); await wait(); }
+  }
+  for (const p of Object.values(D.players)) for (const k of Object.keys(p.sports)) {
+    w.location.hash = `player-${p.slug}/${k}`; await wait();
+    p.results.filter((x) => x.g.sport === k).forEach((x) => { if (!has(x.g, main())) missing.push(`${p.name}'s ${k} page: ${x.g.id}`); });
+  }
+  saved.forEach(([k, v]) => (v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v)));
+  test('Every game is on its leaderboard box, on Matches and on each player\'s page', !missing.length, missing.join('\n'));
+
   document.getElementById('sum').textContent = `${pass} passed, ${fail} failed`;
   document.getElementById('sum').style.color = fail ? '#9A3A12' : '#1E7A3C';
   document.title = `${fail ? 'FAIL' : 'PASS'} · ${pass}/${pass + fail}`;

@@ -1,6 +1,6 @@
 # Updating skibidi.stats
 
-Every page (leaderboards, matches, brackets, player pages, badges, game breakdowns) is computed in the browser from **games.json**. To add games, change only games.json. Never hand-edit numbers in app.js or index.html.
+Every page (leaderboards, matches, brackets, player pages, badges, game breakdowns) is computed in the browser from **games.json**. To add games, change only games.json, and every list, box and total picks them up. `tools/regression.html` fails if a counted game is missing from any list. Never hand-edit numbers in app.js or index.html.
 
 Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibidi/` folder of the github.com/zaaaacch/website repo (branch main).
 
