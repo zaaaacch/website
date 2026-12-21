@@ -5456,6 +5456,266 @@
           },
           "score_source": "ballchasing.com",
           "game": 6
+        },
+        {
+          "teams": [
+            [
+              "Dylan",
+              "Kai",
+              "Jadon"
+            ],
+            [
+              "Cooper",
+              "Zach",
+              "Steven"
+            ]
+          ],
+          "score": [
+            3,
+            2
+          ],
+          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
+          "stage": "",
+          "overtime": true,
+          "overtime_s": 29,
+          "clock_s": 329,
+          "duration_s": 384,
+          "map": "DFH Stadium",
+          "ballchasing_id": "d06b7c74-677d-4a7e-8645-36f8eb9ec0c7",
+          "link": "https://ballchasing.com/replay/d06b7c74-677d-4a7e-8645-36f8eb9ec0c7",
+          "played_at": "2026-12-21T05:06:03Z",
+          "players": {
+            "Dylan": {
+              "gamertag": "ScenicGryphon32",
+              "goals": 2,
+              "assists": 0,
+              "saves": 1,
+              "shots": 4,
+              "score": 530,
+              "mvp": true,
+              "demos": 1,
+              "demos_taken": 2,
+              "boost_avg": 58.9,
+              "boost_stolen": 400,
+              "supersonic_s": 39.1,
+              "avg_speed": 1426,
+              "seconds": 385
+            },
+            "Kai": {
+              "gamertag": "DontPeek_BruddAh",
+              "goals": 1,
+              "assists": 1,
+              "saves": 1,
+              "shots": 2,
+              "score": 381,
+              "mvp": false,
+              "demos": 1,
+              "demos_taken": 3,
+              "boost_avg": 52.8,
+              "boost_stolen": 278,
+              "supersonic_s": 29.1,
+              "avg_speed": 1391,
+              "seconds": 385
+            },
+            "Jadon": {
+              "gamertag": "Atljacob21",
+              "goals": 0,
+              "assists": 0,
+              "saves": 0,
+              "shots": 0,
+              "score": 36,
+              "mvp": false,
+              "demos": 0,
+              "demos_taken": 1,
+              "boost_avg": 36.3,
+              "boost_stolen": 295,
+              "supersonic_s": 18.1,
+              "avg_speed": 1284,
+              "seconds": 385
+            },
+            "Cooper": {
+              "gamertag": "kunkyasian82",
+              "goals": 2,
+              "assists": 0,
+              "saves": 1,
+              "shots": 2,
+              "score": 466,
+              "mvp": false,
+              "demos": 1,
+              "demos_taken": 1,
+              "boost_avg": 51.5,
+              "boost_stolen": 345,
+              "supersonic_s": 30.2,
+              "avg_speed": 1315,
+              "seconds": 385
+            },
+            "Zach": {
+              "gamertag": "zachharyyy",
+              "goals": 0,
+              "assists": 0,
+              "saves": 0,
+              "shots": 2,
+              "score": 92,
+              "mvp": false,
+              "demos": 1,
+              "demos_taken": 0,
+              "boost_avg": 35.9,
+              "boost_stolen": 154,
+              "supersonic_s": 16.3,
+              "avg_speed": 1285,
+              "seconds": 385
+            },
+            "Steven": {
+              "gamertag": "Siddlypush",
+              "goals": 0,
+              "assists": 0,
+              "saves": 0,
+              "shots": 0,
+              "score": 38,
+              "mvp": false,
+              "demos": 4,
+              "demos_taken": 1,
+              "boost_avg": 38.4,
+              "boost_stolen": 320,
+              "supersonic_s": 33.2,
+              "avg_speed": 1414,
+              "seconds": 385
+            }
+          },
+          "score_source": "ballchasing.com",
+          "game": 7
+        },
+        {
+          "teams": [
+            [
+              "Dylan",
+              "Kai",
+              "Jadon"
+            ],
+            [
+              "Cooper",
+              "Steven",
+              "Zach"
+            ]
+          ],
+          "score": [
+            2,
+            1
+          ],
+          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
+          "stage": "",
+          "overtime": true,
+          "overtime_s": 23,
+          "clock_s": 323,
+          "duration_s": 355,
+          "map": "DFH Stadium",
+          "ballchasing_id": "fe72d7da-d794-41d2-96e2-cbcf0d6b78ed",
+          "link": "https://ballchasing.com/replay/fe72d7da-d794-41d2-96e2-cbcf0d6b78ed",
+          "played_at": "2026-12-21T05:13:06Z",
+          "players": {
+            "Dylan": {
+              "gamertag": "ScenicGryphon32",
+              "goals": 1,
+              "assists": 0,
+              "saves": 1,
+              "shots": 4,
+              "score": 392,
+              "mvp": true,
+              "demos": 0,
+              "demos_taken": 0,
+              "boost_avg": 56.0,
+              "boost_stolen": 547,
+              "supersonic_s": 37.9,
+              "avg_speed": 1481,
+              "seconds": 356
+            },
+            "Kai": {
+              "gamertag": "DontPeek_BruddAh",
+              "goals": 1,
+              "assists": 0,
+              "saves": 0,
+              "shots": 2,
+              "score": 304,
+              "mvp": false,
+              "demos": 2,
+              "demos_taken": 1,
+              "boost_avg": 55.5,
+              "boost_stolen": 210,
+              "supersonic_s": 29.1,
+              "avg_speed": 1369,
+              "seconds": 356
+            },
+            "Jadon": {
+              "gamertag": "Atljacob21",
+              "goals": 0,
+              "assists": 0,
+              "saves": 0,
+              "shots": 0,
+              "score": 26,
+              "mvp": false,
+              "demos": 0,
+              "demos_taken": 1,
+              "boost_avg": 43.4,
+              "boost_stolen": 82,
+              "supersonic_s": 13.6,
+              "avg_speed": 1186,
+              "seconds": 356
+            },
+            "Cooper": {
+              "gamertag": "kunkyasian82",
+              "goals": 0,
+              "assists": 0,
+              "saves": 2,
+              "shots": 0,
+              "score": 346,
+              "mvp": false,
+              "demos": 1,
+              "demos_taken": 1,
+              "boost_avg": 46.8,
+              "boost_stolen": 322,
+              "supersonic_s": 22.4,
+              "avg_speed": 1368,
+              "seconds": 356
+            },
+            "Steven": {
+              "gamertag": "Siddlypush",
+              "goals": 1,
+              "assists": 0,
+              "saves": 0,
+              "shots": 2,
+              "score": 192,
+              "mvp": false,
+              "demos": 1,
+              "demos_taken": 1,
+              "boost_avg": 44.9,
+              "boost_stolen": 526,
+              "supersonic_s": 37.3,
+              "avg_speed": 1481,
+              "seconds": 356
+            },
+            "Zach": {
+              "gamertag": "zachharyyy",
+              "goals": 0,
+              "assists": 1,
+              "saves": 0,
+              "shots": 0,
+              "score": 90,
+              "mvp": false,
+              "demos": 0,
+              "demos_taken": 0,
+              "boost_avg": 49.8,
+              "boost_stolen": 240,
+              "supersonic_s": 20.9,
+              "avg_speed": 1353,
+              "seconds": 356
+            }
+          },
+          "score_source": "ballchasing.com",
+          "game": 8
         }
       ]
     }
