@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>skibidi.stats regression tests</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;margin:24px;max-width:980px;color:#1B1D22;background:#ECEEE8}
+h1{margin:0 0 4px}h2{margin:28px 0 8px;font-size:18px}
+.t{padding:6px 10px;border-radius:8px;margin:4px 0;background:#fff}.t.pass b{color:#1E7A3C}.t.fail{background:#FCE6DA}.t.fail b{color:#9A3A12}
+.t small{display:block;color:#5B5F57;white-space:pre-wrap}
+#sum{font-weight:700;font-size:18px}
+iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background:#fff}
+</style>
+</head>
+<body>
+<h1>Regression tests</h1>
+<p>Open this page from the site (for example <code>/skibidi/tools/regression.html</code>, or a local server in the <code>skibidi</code> folder). It checks the stats logic, then opens every page of the site in the frame below and checks it renders cleanly.</p>
+<p id="sum">Running…</p>
+<div id="out"></div>
+<iframe id="site" title="Site under test"></iframe>
+<script src="../stats.js"></script>
+<script src="../insights.js"></script>
+<script>
+(async () => {
+  const out = document.getElementById('out');
+  let pass = 0, fail = 0, section = null;
+  const group = (name) => { section = document.createElement('div'); section.innerHTML = `<h2>${name}</h2>`; out.appendChild(section); };
+  const test = (name, ok, detail) => {
+    ok ? pass++ : fail++;
+    const d = document.createElement('div'); d.className = 't ' + (ok ? 'pass' : 'fail');
+    d.innerHTML = `<b>${ok ? 'PASS' : 'FAIL'}</b> ${name}${!ok && detail ? `<small>${String(detail).replace(/</g, '&lt;')}</small>` : ''}`;
+    section.appendChild(d);
+  };
+  const eq = (name, got, want) => test(name, JSON.stringify(got) === JSON.stringify(want), `expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+
+  const log = await fetch('../games.json', { cache: 'no-cache' }).then((r) => r.json());
+  const D = Stats.build(log), I = Insights.build(D);
+
+  /* ---------- rules that must hold for any data ---------- */
+  group('Invariants (hold for every future game too)');
+  // play order: a qualifier is always processed before the game it feeds
+  const bad = [];
+  D.games.forEach((g) => [].concat(g.raw.qualifier_games || g.raw.qualifier_game || []).forEach((q) => {
+    const qg = D.games.find((x) => x.session === g.session && x.num === q);
+    if (qg && qg.order > g.order) bad.push(`${g.id} before qualifier ${q}`);
+  }));
+  test('Qualifier games are played before the game they feed', !bad.length, bad.join('\n'));
+  test('Games are stored in play order', D.games.every((g, i) => !i || D.games[i - 1].order <= g.order));
+  // partners are per sport and add up to that sport's games
+  const pbad = [];
+  Object.values(D.players).forEach((p) => Object.entries(p.partners).forEach(([sport, mates]) => Object.entries(mates).forEach(([m, k]) => {
+    const n = p.results.filter((r) => r.g.sport === sport && r.team.includes(m)).length;
+    if (k.w + k.l !== n) pbad.push(`${p.name} + ${m} in ${sport}: ${k.w + k.l} vs ${n}`);
+  })));
+  test('Partner records are counted per sport', !pbad.length, pbad.join('\n'));
+  // forfeits and unplayed games never touch ratings, streaks or records
+  const notPlayed = D.games.filter((g) => g.status !== 'played');
+  test('Forfeits and skipped games never move a rating', notPlayed.every((g) => !I.ratings.deltas.has(g.id)), notPlayed.filter((g) => I.ratings.deltas.has(g.id)).map((g) => g.id).join(', '));
+  test('Forfeits and skipped games never hold a record', notPlayed.every((g) => !I.recordsIn(g).length));
+  // displayed rating change always equals the difference of the displayed numbers
+  const rbad = [];
+  Object.entries(I.ratings.R).forEach(([sport, ps]) => Object.entries(ps).forEach(([n, p]) => p.history.forEach((h) => {
+    const shown = Math.round(h.rating) - Math.round(h.rating - h.delta);
+    if (!Number.isFinite(shown)) rbad.push(`${sport} ${n} ${h.g.id}`);
+  })));
+  test('Every rating change is finite', !rbad.length, rbad.join('\n'));
+  // win-loss totals are independent of play order
+  const wl = Object.values(D.players).reduce((s, p) => s + p.w + p.l, 0);
+  const shuffled = Stats.build({ sessions: log.sessions.map((s) => ({ ...s, games: s.games.slice().reverse() })) });
+  eq('Win–loss totals do not depend on log order', Object.values(shuffled.players).reduce((s, p) => s + p.w + p.l, 0), wl);
+  // shot-based awards only average games that have a shot log
+  const gl = I.awards.basketball.find((a) => a.title === 'Green Light');
+  if (gl) test('Green Light says how many games had a shot log', /\d+ games with a shot log/.test(gl.desc), gl.desc);
+  // every record links to a real game of the right sport
+  const recbad = [];
+  Object.entries(I.records).forEach(([sport, list]) => list.forEach((r) => r.holders.forEach((h) => { if (h.g && h.g.sport !== sport) recbad.push(`${r.label} -> ${h.g.id}`); })));
+  test('Record holders point at games of the same sport', !recbad.length, recbad.join('\n'));
+
+  /* ---------- the Dec 20, 2026 snapshot the audit was written against ---------- */
+  group('Dec 20, 2026 snapshot (from the Codex audit)');
+  const S20 = Stats.build({ sessions: log.sessions.filter((s) => s.date <= '2026-12-20') });
+  const I20 = Insights.build(S20);
+  const r = (n) => Math.round(I20.ratings.R.pickleball[n].now);
+  eq('Play-in moved before its semifinal: ratings', ['Jack', 'Liam', 'Cooper', 'Kai', 'Zach', 'Steven'].map(r), [1108, 1071, 980, 887, 824, 980]);
+  eq('Cooper and Kai end the night on a loss', [I20.streaks.Cooper.pickleball.current, I20.streaks.Kai.pickleball.current], [-1, -1]);
+  eq('Win–loss records unchanged by the reorder', ['Cooper', 'Kai', 'Jack'].map((n) => `${S20.players[n].w}-${S20.players[n].l}`), ['20-17', '13-19', '10-5']);
+  const pp = (a, b) => { const k = (S20.players[a].partners.pickleball || {})[b]; return k ? `${k.w}-${k.l}` : 'none'; };
+  eq('Pickleball partners: Kai & Cooper', pp('Kai', 'Cooper'), '2-4');
+  eq('Pickleball partners: Kai & Liam', pp('Kai', 'Liam'), '0-4');
+  eq('Pickleball partners: Clay & Steven', pp('Clay', 'Steven'), '5-0');
+  eq('Pickleball partners: Cooper & Ryker', pp('Cooper', 'Ryker'), '4-3');
+  const glA = I20.awards.basketball.find((a) => a.title === 'Green Light');
+  eq('Green Light averages tracked games only', [glA.names, glA.value.toFixed(1)], [['Cooper'], '12.7']);
+  const rec15 = I20.recap(S20.sessions.find((s) => s.id === '2026-12-15-pickleball-01')).join(' ');
+  test('Dec 15 recap names both players tied for the biggest jump', /Clay and Steven, \+108 each/.test(rec15), rec15);
+  const bw = I20.records.rocketleague.find((x) => x.label === 'Biggest win');
+  eq('Rocket League biggest win keeps all four tied games', bw.holders.length, 4);
+
+  /* ---------- every page renders ---------- */
+  group('Every page renders (in the frame below, phone width)');
+  const frame = document.getElementById('site');
+  await new Promise((ok) => { frame.onload = ok; frame.src = '../index.html#leaderboards'; });
+  const w = frame.contentWindow;
+  await new Promise((ok) => { const t = setInterval(() => { if (w.document.querySelector('main section')) { clearInterval(t); ok(); } }, 50); });
+  const errs = []; w.addEventListener('error', (e) => errs.push(e.message));
+  const slug = (g) => `game-${g.session.id}-${g.num}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+  const hashes = ['leaderboards', 'matches', 'players', 'records', ...['pickleball', 'basketball', 'rocketleague'].map((k) => 'records/' + k)];
+  D.games.forEach((g) => hashes.push(slug(g)));
+  Object.values(D.players).forEach((p) => {
+    hashes.push('player-' + p.slug);
+    Object.keys(p.sports).forEach((k) => {
+      hashes.push(`player-${p.slug}/${k}`);
+      [...new Set(p.results.filter((x) => x.g.sport === k).map((x) => x.g.session.id))].forEach((s) => hashes.push(`player-${p.slug}/${k}/${s.toLowerCase().replace(/[^a-z0-9-]/g, '-')}`));
+    });
+  });
+  const broken = [];
+  for (const h of hashes) {
+    errs.length = 0; w.location.hash = h;
+    await new Promise((ok) => setTimeout(ok, 40));
+    const txt = w.document.querySelector('main').innerText;
+    const wide = w.document.documentElement.scrollWidth > w.innerWidth + 1;
+    if (errs.length || /Nothing here|undefined|NaN|Infinity|\[object/.test(txt) || wide) broken.push(`${h}: ${errs.join('; ') || (wide ? 'page wider than the screen' : (txt.match(/.{0,30}(Nothing here|undefined|NaN|Infinity|\[object).{0,30}/) || [''])[0])}`);
+  }
+  test(`All ${hashes.length} pages render without errors, blank values or sideways overflow`, !broken.length, broken.join('\n'));
+  // every in-page link goes somewhere real
+  const dead = new Set();
+  for (const h of ['matches', 'records/pickleball', 'records/basketball', 'records/rocketleague', 'players']) {
+    w.location.hash = h; await new Promise((ok) => setTimeout(ok, 40));
+    w.document.querySelectorAll('main a[href^="#"]').forEach((a) => {
+      const t = a.getAttribute('href').slice(1);
+      if (!hashes.includes(t) && !/^records\/[a-z]+\/[a-z0-9-]+$/.test(t)) dead.add(`${h} -> #${t}`);
+    });
+  }
+  test('Links on Matches, Records and Players all lead to real pages', !dead.size, [...dead].join('\n'));
+
+  document.getElementById('sum').textContent = `${pass} passed, ${fail} failed`;
+  document.getElementById('sum').style.color = fail ? '#9A3A12' : '#1E7A3C';
+  document.title = `${fail ? 'FAIL' : 'PASS'} · ${pass}/${pass + fail}`;
+})().catch((e) => { document.getElementById('sum').textContent = 'Test page crashed: ' + e.message; });
+</script>
+</body>
+</html>

@@ -16,18 +16,28 @@
     const sessions = [...log.sessions].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     const games = [];
     sessions.forEach((s, si) => {
+      // play order: log order, except a qualifier (e.g. the play-in) goes right before the game it feeds
+      const seq = s.games.slice().sort((a, b) => a.game - b.game);
+      s.games.forEach((g) => {
+        [].concat(g.qualifier_games || g.qualifier_game || []).forEach((q) => {
+          const qi = seq.findIndex((x) => x.game === q), gi = seq.indexOf(g);
+          if (qi > gi) { const [m] = seq.splice(qi, 1); seq.splice(gi, 0, m); }
+        });
+      });
+      const pos = new Map(seq.map((g, i) => [g, g.play_order != null ? g.play_order : i + 1]));
       s.games.forEach((g) => {
         const teams = g.teams || s.teams;
         const played = (g.status || 'played') === 'played' && g.winner;
         const counted = !!played && (g.include_in_scoring !== false || g.counts_for_individual_stats === true);
         games.push({
-          id: `${s.id}#${g.game}`, session: s, order: si * 1000 + g.game,
+          id: `${s.id}#${g.game}`, session: s, order: si * 1000 + pos.get(g),
           date: s.date, sport: s.sport, num: g.game, stage: g.stage || '',
           teams, winner: g.winner, score: g.score, status: g.status || 'played',
           counted, raw: g, box: g.players || null
         });
       });
     });
+    games.sort((a, b) => a.order - b.order); // everything downstream (Elo, streaks, form, latest) reads play order
 
     const P = {};
     const player = (n) => P[n] || (P[n] = {
@@ -57,7 +67,8 @@
           });
           team.forEach((m) => {
             if (m === n || isOutsider(m)) return;
-            const k = p.partners[m] || (p.partners[m] = { w: 0, l: 0, sport: g.sport });
+            const ps = p.partners[g.sport] || (p.partners[g.sport] = {});
+            const k = ps[m] || (ps[m] = { w: 0, l: 0 });
             won ? k.w++ : k.l++;
           });
           const b = g.box && g.box[n];

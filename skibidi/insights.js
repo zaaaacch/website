@@ -184,6 +184,10 @@
     };
     const box = (x, k) => x.res.map((r) => (r.g.box && r.g.box[x.name] ? r.g.box[x.name][k] || 0 : 0));
     const avg = (x, k) => sum(box(x, k)) / x.n;
+    // only games where the stat was actually recorded (a known 0 counts, a missing value doesn't)
+    const known = (x, k) => x.res.map((r) => r.g.box && r.g.box[x.name] && r.g.box[x.name][k]).filter((v) => typeof v === 'number');
+    const avgKnown = (x, k) => { const v = known(x, k); return v.length ? sum(v) / v.length : null; };
+    const tracked = (k) => new Set(D.games.filter((g) => played(g) && g.sport === 'basketball' && g.box && Object.values(g.box).some((b) => typeof b[k] === 'number')).map((g) => g.id)).size;
     const award = (title, desc, r, fmt) => r && { title, desc, value: r.value, text: fmt(r.value), names: r.holders.map((h) => h.name) };
 
     out.rocketleague = [
@@ -200,8 +204,8 @@
     out.basketball = [
       award('Bucket Getter', 'Most points per game', per('basketball', (x) => avg(x, 'points')), (v) => `${v.toFixed(1)} points a game`),
       award('Efficient', 'Best FG %, 10+ shots', per('basketball', fg, { extra: withShots }), (v) => `${Math.round(v * 100)}% from the field`),
-      award('Green Light', 'Most shots per game', per('basketball', (x) => avg(x, 'fga'), { extra: withShots }), (v) => `${v.toFixed(1)} shots a game`),
-      award('Twos Specialist', 'Most 2s made, all games', per('basketball', (x) => sum(box(x, 'two_made')), { extra: withShots }), (v) => `${v} twos`),
+      award('Green Light', `Most shots per game (${tracked('fga')} games with a shot log)`, per('basketball', (x) => avgKnown(x, 'fga'), { extra: withShots }), (v) => `${v.toFixed(1)} shots a game`),
+      award('Twos Specialist', `Most 2s made (${tracked('two_made')} games with a shot log)`, per('basketball', (x) => sum(known(x, 'two_made')), { extra: withShots }), (v) => `${v} twos`),
     ].filter(Boolean);
 
     const close = (x) => { const c = x.res.filter((r) => Math.abs(r.mine - r.theirs) <= 2); return c.length >= 2 ? c.filter((r) => r.won).length / c.length : null; };
@@ -225,6 +229,9 @@
   }
 
   /* ---------- Session recaps: three short lines per session ---------- */
+  // leaders of a { name: value } tally, ties included
+  const leaders = (o) => { const e = Object.entries(o); if (!e.length) return null; const v = Math.max(...e.map((x) => x[1])); return { names: e.filter((x) => x[1] === v).map((x) => x[0]), v }; };
+  const and = (ns) => ns.length < 3 ? ns.join(' and ') : ns.slice(0, -1).join(', ') + ' and ' + ns[ns.length - 1];
   function recap(D, rt, s) {
     const gs = D.games.filter((g) => g.session === s && played(g));
     if (!gs.length) return [];
@@ -233,25 +240,25 @@
     // player of the night = biggest rating gain this session
     const gain = {};
     gs.forEach((g) => Object.entries(rt.deltas.get(g.id) || {}).forEach(([n, d]) => (gain[n] = (gain[n] || 0) + d)));
-    const star = Object.entries(gain).sort((a, b) => b[1] - a[1])[0];
+    const star = leaders(Object.fromEntries(Object.entries(gain).map(([n, d]) => [n, Math.round(d)])));
     if (s.champions) lines.push(`${team(s.champions)} won it all.`);
     if (s.sport === 'rocketleague') {
       const mvp = {};
       gs.forEach((g) => Object.entries(g.box || {}).forEach(([n, b]) => { if (b.mvp) mvp[n] = (mvp[n] || 0) + 1; }));
-      const top = Object.entries(mvp).sort((a, b) => b[1] - a[1])[0];
-      if (top) lines.push(`${top[0]} was MVP in ${top[1]} of ${gs.length} games.`);
+      const top = leaders(mvp);
+      if (top) lines.push(`${and(top.names)} ${top.names.length > 1 ? 'were each' : 'was'} MVP in ${top.v} of ${gs.length} games.`);
       const goals = {};
       gs.forEach((g) => Object.entries(g.box || {}).forEach(([n, b]) => { if (!isOut(n)) goals[n] = (goals[n] || 0) + (b.goals || 0); }));
-      const tg = Object.entries(goals).sort((a, b) => b[1] - a[1])[0];
-      if (tg && tg[0] !== (top || [])[0]) lines.push(`${tg[0]} led everyone with ${tg[1]} goals.`);
+      const tg = leaders(goals);
+      if (tg && tg.v > 0 && !(top && tg.names.join() === top.names.join())) lines.push(`${and(tg.names)} led everyone with ${tg.v} goals${tg.names.length > 1 ? ' each' : ''}.`);
       const ot = gs.filter((g) => g.raw.overtime).length;
       if (ot >= 2) lines.push(`${ot} games went to overtime.`);
     }
     if (s.sport === 'basketball') {
       const pts = {};
       gs.forEach((g) => Object.entries(g.box || {}).forEach(([n, b]) => { if (!isOut(n)) pts[n] = (pts[n] || 0) + (b.points || 0); }));
-      const tp = Object.entries(pts).sort((a, b) => b[1] - a[1])[0];
-      if (tp) lines.push(`${tp[0]} scored the most: ${tp[1]} points.`);
+      const tp = leaders(pts);
+      if (tp && tp.v > 0) lines.push(`${and(tp.names)} scored the most: ${tp.v} points${tp.names.length > 1 ? ' each' : ''}.`);
       const runs = gs.map((g) => ({ g, r: biggestRun(g) })).filter((x) => x.r).sort((a, b) => b.r.pts - a.r.pts)[0];
       if (runs && runs.r.pts >= 5) lines.push(`Biggest run: ${['Blue', 'Orange'][runs.r.team]} went on a ${runs.r.pts}–0 in game ${runs.g.num}.`);
     }
@@ -263,7 +270,7 @@
     }
     const blow = gs.slice().sort((a, b) => margin(b) - margin(a) || b.num - a.num)[0];
     if (blow && margin(blow) >= 3 && lines.length < 3) lines.push(`Biggest win: ${team(blow.teams[blow.winner - 1])}, ${Math.max(...blow.score)}–${Math.min(...blow.score)}.`);
-    if (star && star[1] > 0 && lines.length < 3) lines.push(`Biggest rating jump: ${star[0]}, +${Math.round(star[1])}.`);
+    if (star && star.v > 0 && lines.length < 3) lines.push(`Biggest rating jump: ${and(star.names)}, +${star.v}${star.names.length > 1 ? ' each' : ''}.`);
     return lines.slice(0, 3);
   }
 
