@@ -47,6 +47,7 @@ for s in sessions:
         teams = g.get("teams") or s.get("teams")
         status = g.get("status", "played")
         if not teams or len(teams) != 2: err(f"{where(g)}: needs exactly two teams"); continue
+        if g.get("history_only") and (g.get("include_in_scoring", True) or g.get("counts_for_individual_stats")): err(f"{where(g)}: a history_only game needs include_in_scoring false")
         dup = [n for n, c in Counter(teams[0] + teams[1]).items() if c > 1]
         if dup: err(f"{where(g)}: {', '.join(dup)} on both teams")
         if status == "played":
@@ -69,7 +70,7 @@ for s in sessions:
             for n in teams[0] + teams[1]:
                 if n not in box: err(f"{where(g)}: no stats line for {n}")
             if sum(1 for b in box.values() if b.get("mvp")) > 1: err(f"{where(g)}: more than one MVP")
-        if s.get("sport") == "basketball" and status == "played":
+        if s.get("sport") == "basketball" and status == "played" and not g.get("history_only"):
             box = g.get("players") or {}
             for n in teams[0] + teams[1]:
                 if n not in box: warn(f"{where(g)}: no box score line for {n}")
@@ -82,7 +83,18 @@ for s in sessions:
                 if "fga" in b:
                     if b["one_made"] + 2 * b["two_made"] != b["points"]: err(f"{where(g)}: {n}'s 1s and 2s don't add up to {b['points']} points")
                     if b["one_made"] + b["two_made"] != b["fgm"] or b["one_attempted"] + b["two_attempted"] != b["fga"]: err(f"{where(g)}: {n}'s makes/attempts don't add up")
+            pv = g.get("point_values", [1, 2])
+            if pv not in ([1, 2], [2, 3]): err(f"{where(g)}: point_values should be [1, 2] or [2, 3]")
+            if pv == [2, 3]:
+                for n in teams[0] + teams[1]:
+                    b = box.get(n) or {}
+                    if "made_2" not in b or "made_3" not in b: err(f"{where(g)}: {n} needs made_2 and made_3")
+                    elif 2 * b["made_2"] + 3 * b["made_3"] != b.get("points"): err(f"{where(g)}: {n}'s 2s and 3s don't add up to {b.get('points')} points")
+                if not g.get("events"): err(f"{where(g)}: a 2s and 3s game needs its baskets in events")
             ev = g.get("events") or []
+            for e in ev:
+                if e.get("value") not in pv: err(f"{where(g)} shot {e.get('shot')}: value {e.get('value')} should be one of {pv}")
+                if g.get("misses_tracked") is False and not e.get("made"): err(f"{where(g)} shot {e.get('shot')}: a miss in a game marked misses_tracked false")
             prev = [0, 0]
             for e in ev:
                 t = e.get("team")

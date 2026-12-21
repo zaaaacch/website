@@ -7,9 +7,9 @@
   const K = 32;               // how far one game can move a rating
   const MIN_AWARD_SHARE = 0.4; // awards need at least 40% of the most games anyone played
 
-  const isOut = (n) => /^Unknown/i.test(n);
+  let isOut = (n) => /^Unknown/i.test(n); // replaced by the log's own rule in build()
   const played = (g) => g.counted && g.status === 'played' && g.winner && g.score;
-  const margin = (g) => Math.abs(g.score[0] - g.score[1]);
+  const margin = (g) => Math.abs(g.overall.score[0] - g.overall.score[1]); // 2s-and-3s games count as 1s and 2s
   const sum = (a) => a.reduce((x, y) => x + y, 0);
 
   /* ---------- Elo, one ladder per sport ---------- */
@@ -87,23 +87,23 @@
   function lines(D, sport) {
     // one entry per player per game, with that player's box score
     const out = [];
-    D.games.filter((g) => played(g) && g.sport === sport && g.box).forEach((g) => {
+    D.games.filter((g) => played(g) && g.sport === sport && g.overall.box).forEach((g) => {
       g.teams.forEach((t, ti) => t.forEach((n) => {
-        if (isOut(n) || !g.box[n]) return;
-        out.push({ name: n, g, b: g.box[n], won: g.winner === ti + 1 });
+        if (isOut(n) || !g.overall.box[n]) return;
+        out.push({ name: n, g, b: g.overall.box[n], won: g.winner === ti + 1 });
       }));
     });
     return out;
   }
   function comeback(g) {
     // biggest deficit the winner came back from, from the play-by-play
-    const ev = g.raw.events; if (!ev || !ev.length) return 0;
+    const ev = g.overall.events; if (!ev || !ev.length) return 0;
     const w = g.winner - 1; let worst = 0;
     ev.forEach((e) => { const s = e.score_after; worst = Math.max(worst, s[1 - w] - s[w]); });
     return worst;
   }
-  function biggestRun(g) {
-    const ev = g.raw.events; if (!ev || !ev.length) return null;
+  function biggestRun(g, ev = g.overall.events) {
+    if (!ev || !ev.length) return null;
     let prev = [0, 0], run = null, bestRun = null;
     ev.forEach((e) => {
       const s = e.score_after, d = [s[0] - prev[0], s[1] - prev[1]], t = d[0] > 0 ? 0 : d[1] > 0 ? 1 : -1;
@@ -182,10 +182,11 @@
       const ok = rows.filter((x) => x.n >= Math.max(2, Math.ceil(most * minShare)) && (!extra || extra(x)));
       return best(ok.map((x) => ({ ...x, v: fn(x) })), (x) => x.v, { min: 0.0001 });
     };
-    const box = (x, k) => x.res.map((r) => (r.g.box && r.g.box[x.name] ? r.g.box[x.name][k] || 0 : 0));
+    const box = (x, k) => x.res.map((r) => (r.g.overall.box && r.g.overall.box[x.name] ? r.g.overall.box[x.name][k] || 0 : 0));
     const avg = (x, k) => sum(box(x, k)) / x.n;
     // only games where the stat was actually recorded (a known 0 counts, a missing value doesn't)
-    const known = (x, k) => x.res.map((r) => r.g.box && r.g.box[x.name] && r.g.box[x.name][k]).filter((v) => typeof v === 'number');
+    // and only from games with a full shot log, so makes-only games stay out of shot awards
+    const known = (x, k) => x.res.map((r) => r.g.box && r.g.box[x.name]).filter((b) => b && typeof b.fga === 'number').map((b) => b[k]).filter((v) => typeof v === 'number');
     const avgKnown = (x, k) => { const v = known(x, k); return v.length ? sum(v) / v.length : null; };
     const tracked = (k) => new Set(D.games.filter((g) => played(g) && g.sport === 'basketball' && g.box && Object.values(g.box).some((b) => typeof b[k] === 'number')).map((g) => g.id)).size;
     const award = (title, desc, r, fmt) => r && { title, desc, value: r.value, text: fmt(r.value), names: r.holders.map((h) => h.name) };
@@ -259,8 +260,8 @@
       gs.forEach((g) => Object.entries(g.box || {}).forEach(([n, b]) => { if (!isOut(n)) pts[n] = (pts[n] || 0) + (b.points || 0); }));
       const tp = leaders(pts);
       if (tp && tp.v > 0) lines.push(`${and(tp.names)} scored the most: ${tp.v} points${tp.names.length > 1 ? ' each' : ''}.`);
-      const runs = gs.map((g) => ({ g, r: biggestRun(g) })).filter((x) => x.r).sort((a, b) => b.r.pts - a.r.pts)[0];
-      if (runs && runs.r.pts >= 5) lines.push(`Biggest run: ${['Blue', 'Orange'][runs.r.team]} went on a ${runs.r.pts}–0 in game ${runs.g.num}.`);
+      const runs = gs.map((g) => ({ g, r: biggestRun(g, g.raw.events) })).filter((x) => x.r).sort((a, b) => b.r.pts - a.r.pts)[0];
+      if (runs && runs.r.pts >= 5) lines.push(`Biggest run: ${(runs.g.raw.team_names || ['Blue', 'Orange'])[runs.r.team]} went on a ${runs.r.pts}–0 in game ${runs.g.num}.`);
     }
     if (s.sport === 'pickleball' && !s.champions) {
       const rec = {};
@@ -318,6 +319,7 @@
   }
 
   function build(D) {
+    if (D.isOutsider) isOut = D.isOutsider;
     const rt = ratings(D), st = streaks(D);
     const recs = records(D, rt, st);
     // game id -> [{ sport, label, text, who }] for every record set in that game

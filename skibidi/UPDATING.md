@@ -36,12 +36,17 @@ Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibi
 - `status`: played | forfeit | skipped. Forfeits and skipped games never count.
 - Scrimmages and pickup games: `"include_in_scoring": false, "counts_for_individual_stats": true` (count for players, not the round robin table).
 - Outsiders: name them "Unknown opponent 1", "Unknown opponent 2". They never appear as players.
+- Guests: add a first name to `guests` at the top of games.json to show them in a game without a player page, rating or ranking. Remove the name to give them a page.
 - A round robin game that doubled as the play-in: keep stage "round robin" and put "play-in" in its `note`.
 - A score worked out rather than recorded: say so in `score_source` (any text containing "inferred") and the site labels it "Score estimated".
 
 ## Basketball extras
 - `players`: `{ "Name": {"points", "fgm", "fga", "one_made", "one_attempted", "two_made", "two_attempted"} }`. Points must add up to the team score.
 - `events` (optional shot log, in order): `{"shot", "player", "team" (1|2), "value" (1|2), "made", "score_after": [a, b]}`. With events, the game gets the score-flow chart, runs, lead changes and largest leads. Without them, just the box score.
+- **Scored in 2s and 3s?** Log the real score, set `"point_values": [2, 3]` on the game, and give each player `{"points", "made_2", "made_3"}`. The game's own page shows the real score. Every overall stat (points per game, records, ratings) counts a 2 as 1 and a 3 as 2.
+- **Only makes logged?** Set `"misses_tracked": false` and put just the made baskets in `events`. The game is left out of FG % and shot awards.
+- **Final score only, for the history?** Set `"history_only": true` and `"include_in_scoring": false`. It shows in Matches with a game page, and nothing else changes.
+- `team_names` (optional): `["Dream Team", "Team Cooper"]`, used on the game page instead of Blue and Orange.
 
 ## Rocket League
 Same session/game shape with sport "rocketleague"; score = goals. The leaderboard tab, player cards and Matches list switch on by themselves once the first Rocket League game is in games.json.

@@ -3,17 +3,36 @@
 //  - a game counts when it was played and include_in_scoring is not false,
 //    or when counts_for_individual_stats is true (pickup vs. outsiders);
 //  - forfeits, scrimmages and skipped games are shown in Matches but never counted;
-//  - "Unknown opponent" names are not crew members.
+//  - "Unknown opponent" names and anyone in the log's `guests` list are not crew members;
+//  - a basketball game scored in 2s and 3s (`point_values: [2, 3]`) keeps its real score on its own
+//    pages, but every overall stat counts a 2 as 1 and a 3 as 2 (see `overall` below).
 (function (root) {
   const SPORTS = {
     pickleball: { name: 'Pickleball' },
     basketball: { name: 'Basketball' },
     rocketleague: { name: 'Rocket League' }
   };
-  const isOutsider = (n) => /^unknown/i.test(n);
+  let guests = new Set();   // from the log being built
+  let logYear = '';         // dates outside the latest year in the log are shown with their year
+  const isOutsider = (n) => /^unknown/i.test(n) || guests.has(n);
+
+  // The version of a game that overall stats read: { score, box, events }. Same as what was
+  // logged, except that 2s-and-3s games are converted to 1s and 2s (one point off every basket).
+  function overall(g) {
+    if ((g.point_values || [])[0] !== 2 || !g.players) return { score: g.score, box: g.players || null, events: g.events || null };
+    const made = [0, 0];
+    const events = (g.events || []).map((e) => {
+      if (e.made) made[e.team - 1]++;
+      return { ...e, value: e.value - 1, score_after: [e.score_after[0] - made[0], e.score_after[1] - made[1]] };
+    });
+    const box = Object.fromEntries(Object.entries(g.players).map(([n, b]) => [n, { points: b.points - b.made_2 - b.made_3, one_made: b.made_2, two_made: b.made_3 }]));
+    return { score: [g.score[0] - made[0], g.score[1] - made[1]], box, events };
+  }
 
   function build(log) {
+    guests = new Set(log.guests || []);
     const sessions = [...log.sessions].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    logYear = sessions.length ? sessions[sessions.length - 1].date.slice(0, 4) : '';
     const games = [];
     sessions.forEach((s, si) => {
       // play order: log order, except a qualifier (e.g. the play-in) goes right before the game it feeds
@@ -33,7 +52,7 @@
           id: `${s.id}#${g.game}`, session: s, order: si * 1000 + pos.get(g),
           date: s.date, sport: s.sport, num: g.game, stage: g.stage || '',
           teams, winner: g.winner, score: g.score, status: g.status || 'played',
-          counted, raw: g, box: g.players || null
+          counted, raw: g, box: g.players || null, overall: overall(g)
         });
       });
     });
@@ -54,11 +73,12 @@
         const won = g.winner === ti + 1;
         const opp = g.teams[1 - ti];
         const mine = g.score ? g.score[ti] : 0, theirs = g.score ? g.score[1 - ti] : 0;
+        const os = g.overall.score;
         team.forEach((n) => {
           if (isOutsider(n)) return;
           const p = player(n), s = sp(p, g.sport);
           s.gp++; won ? s.w++ : s.l++;
-          s.pf += mine; s.pa += theirs;
+          s.pf += os ? os[ti] : 0; s.pa += os ? os[1 - ti] : 0;
           p.results.push({ g, won, team, opp, mine, theirs });
           opp.forEach((o) => {
             if (isOutsider(o)) return;
@@ -71,7 +91,7 @@
             const k = ps[m] || (ps[m] = { w: 0, l: 0 });
             won ? k.w++ : k.l++;
           });
-          const b = g.box && g.box[n];
+          const b = g.overall.box && g.overall.box[n];
           if (b && g.sport === 'rocketleague') {
             s.rlGames++; s.goals += b.goals || 0; s.assists += b.assists || 0; s.saves += b.saves || 0; s.shots += b.shots || 0;
             s.score += b.score || 0; s.mvps += b.mvp ? 1 : 0; s.demos += b.demos || 0; s.bestGoals = Math.max(s.bestGoals, b.goals || 0);
@@ -91,8 +111,8 @@
       }
       // top scorer badge
       if (g.box && g.sport === 'basketball') {
-        const top = Object.entries(g.box).filter(([, b]) => typeof b.points === 'number').sort((a, b) => b[1].points - a[1].points);
-        if (top.length && (top.length < 2 || top[0][1].points > top[1][1].points)) {
+        const top = Object.entries(g.overall.box).filter(([, b]) => typeof b.points === 'number').sort((a, b) => b[1].points - a[1].points);
+        if (top.length && !isOutsider(top[0][0]) && (top.length < 2 || top[0][1].points > top[1][1].points)) {
           player(top[0][0]).badges.push({ kind: 'blue', text: `Led all scorers · ${top[0][1].points} pts, ${fmtDate(g.date)} game ${g.num}` });
         }
       }
@@ -141,7 +161,7 @@
     Object.values(seen).forEach((list) => { if (list.length > 1) list.forEach((p) => { p.initials = (p.name[0] + p.name[p.name.length - 1]).toUpperCase(); }); });
 
     const last = sessions.length ? sessions[sessions.length - 1].date : '';
-    return { sessions, games, players: P, boards, last, SPORTS };
+    return { sessions, games, players: P, boards, last, SPORTS, isOutsider };
   }
 
   const pct = (s) => s.w + s.l ? s.w / (s.w + s.l) : 0;
@@ -149,7 +169,7 @@
   const fgp = (s) => s.fga ? s.fgm / s.fga : 0;
   const avgScore = (s) => s.rlGames ? s.score / s.rlGames : 0;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function fmtDate(d) { const [, m, day] = d.split('-').map(Number); return `${MONTHS[m - 1]} ${day}`; }
+  function fmtDate(d) { const [y, m, day] = d.split('-').map(Number); return `${MONTHS[m - 1]} ${day}${logYear && String(y) !== logYear ? ', ' + y : ''}`; }
 
   const api = { build, pct, ppg, fgp, avgScore, fmtDate, isOutsider };
   if (typeof module !== 'undefined') module.exports = api; else root.Stats = api;
