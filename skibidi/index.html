@@ -122,7 +122,8 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 @media(max-width:860px) and (min-width:601px){.lead-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.lead-grid{grid-template-columns:1fr;gap:0;margin-top:6px}.lead{background:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line);grid-template-columns:1fr auto auto;grid-template-rows:auto;align-items:baseline;gap:12px}.lead:last-child{border-bottom:0}.lead .who{font-size:18px}.lead .val{min-width:52px;text-align:right}}
 @media(max-width:600px){.rl-teams{display:grid!important;grid-template-columns:1fr 1fr;gap:16px}.rl-teams .stat{min-width:0}}
-a.sport-link{display:block;text-decoration:none;color:inherit;transition:transform .15s ease,box-shadow .15s ease}
+a.sport-link{display:block;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
+a.sport-link.c-pickleball,a.sport-link.c-pickleball:hover{color:#fff}a.sport-link.c-basketball,a.sport-link.c-basketball:hover,a.sport-link.c-rocketleague,a.sport-link.c-rocketleague:hover{color:#1B1D22}
 a.sport-link:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
 a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .sport .more{display:inline-block;margin-top:14px;font-weight:700;font-size:14px;border-bottom:2px solid currentColor;padding-bottom:1px}
@@ -137,6 +138,17 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .sport-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .sport-hero.c-pickleball .pills,.sport-hero.c-basketball .pills,.sport-hero.c-rocketleague .pills{background:rgba(255,255,255,.18)}
 .sport-hero .pill{color:inherit}.sport-hero .pill[aria-pressed=true]{background:#1B1D22;color:#fff}
+.mfilters{margin:18px 0 20px;display:flex;flex-direction:column;gap:12px}
+.mrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.mlab{width:80px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.mp{display:inline-flex;background:var(--soft)}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.mchip{font:600 14px/1 'Bricolage Grotesque',system-ui,sans-serif;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer}
+.mchip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--link);font-weight:700;cursor:pointer;text-decoration:underline}
+.mctx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font-size:13px}
+@media(max-width:600px){.mrow{flex-direction:column;align-items:stretch;gap:8px}.mlab{width:auto}
+.mp{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.mp::-webkit-scrollbar{display:none}.mp .pill{flex:0 0 auto;padding:0 14px}
+.mchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mchips::-webkit-scrollbar{display:none}.mchip{flex:0 0 auto}}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -167,6 +179,6 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

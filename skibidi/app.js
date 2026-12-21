@@ -64,7 +64,7 @@ function viewBoards() {
     body = `<div class="grid3">${podium}</div>
     <div class="row"><section class="card main-col"><h2>${SPORT_NAMES[boardSport]} standings</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${note}</p>
     <div class="scroll${boardSport === 'rocketleague' ? ' wide ranked' : ''}"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${boardSport === 'rocketleague' ? '<p class="swipe">Swipe the table for shots, MVPs and demos →</p>' : ''}</section>
-    <aside class="side-col">${boardSport === 'rocketleague' ? sideRecent('rocketleague') : sideChamps() + sideRecent('basketball')}</aside></div>`;
+    <aside class="side-col">${boardSport === 'pickleball' ? sideChamps() + sidePickle() : sideRecent(boardSport)}</aside></div>`;
   }
   return `<section class="fade"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
     <div><p class="kick">${D.sessions.length} sessions · ${D.games.filter((g) => g.counted).length} counted games</p><h1>Who's on top</h1></div>
@@ -74,6 +74,12 @@ function sideChamps() {
   const s = D.sessions.filter((x) => x.champions).slice().reverse();
   return `<section class="hero" style="display:block;padding:26px"><p class="kick mut" style="color:#A9ADA4">Tournament champions</p>
     ${s.map((x) => `<div style="padding:14px 0;border-bottom:1px solid #33363C"><div class="big" style="font-size:24px">${x.champions.map((n) => `<a href="#player-${esc(D.players[n].slug)}" style="color:#ECEEE8;text-decoration:none">${esc(n)}</a>`).join(' & ')}</div><div style="font-size:14px;color:#D3D6CE;margin-top:4px">${esc(SPORT_NAMES[x.sport])} · ${S.fmtDate(x.date)}</div></div>`).join('')}</section>`;
+}
+function sidePickle() {
+  const g = D.games.filter((x) => x.sport === 'pickleball' && x.counted).slice(-5).reverse();
+  if (!g.length) return '';
+  return `<section class="card"><h2>Latest games</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">The most recent pickleball results.</p>
+    ${g.map((x) => { const w = x.winner - 1; return `<a class="game" href="#matches" style="text-decoration:none"><span class="who"><b>${x.teams[w].map(esc).join(' & ')}</b> <span class="mut">beat ${x.teams[1 - w].map(esc).join(' & ')}</span><span class="mut" style="display:block;font-size:13px">${S.fmtDate(x.date)} · ${esc(x.stage || 'game ' + x.num)}</span></span><span class="sc">${x.score[w]}–${x.score[1 - w]}</span></a>`; }).join('')}</section>`;
 }
 function sideRecent(sport) {
   const g = D.games.filter((x) => x.sport === sport && x.counted).slice(-(sport === 'rocketleague' ? 6 : 4)).reverse();
@@ -146,33 +152,60 @@ function bracket(s, gs) {
   return `<div class="scroll"><div class="bracket" style="grid-template-columns:repeat(${cols.length},minmax(210px,1fr))">
     ${cols.map(([h, body]) => `<div class="bk-col"><h3>${h}</h3><div class="bk-body">${body}</div></div>`).join('')}</div></div>`;
 }
+const M = { sort: 'new', sport: 'all', players: [] };
+const margin = (g) => (g.score && g.winner && g.status === 'played' ? Math.abs(g.score[0] - g.score[1]) : null);
+function matchBar(total) {
+  const pill = (attr, k, label, on) => `<button class="pill" ${attr}="${k}" aria-pressed="${on}">${label}</button>`;
+  const sorts = [['new', 'Newest'], ['old', 'Oldest'], ['close', 'Closest'], ['blow', 'Biggest wins']];
+  const sports = [['all', 'All sports'], ...['pickleball', 'basketball', 'rocketleague'].filter((k) => D.games.some((g) => g.sport === k)).map((k) => [k, SPORT_NAMES[k]])];
+  const names = Object.keys(D.players).sort();
+  return `<div class="mfilters card">
+    <div class="mrow"><span class="mlab">Sort</span><div class="pills mp">${sorts.map(([k, l]) => pill('data-msort', k, l, M.sort === k)).join('')}</div></div>
+    <div class="mrow"><span class="mlab">Sport</span><div class="pills mp">${sports.map(([k, l]) => pill('data-msport', k, l, M.sport === k)).join('')}</div></div>
+    <div class="mrow"><span class="mlab">Featuring</span><div class="mchips">${names.map((n) => `<button class="mchip" data-mplayer="${esc(n)}" aria-pressed="${M.players.includes(n)}">${esc(n)}</button>`).join('')}</div></div>
+    <p class="mut" style="margin:10px 0 0;font-size:14px">${total} game${total === 1 ? '' : 's'}${M.players.length ? ` with ${M.players.map(esc).join(' and ')} in them` : ''}${M.sort !== 'new' || M.sport !== 'all' || M.players.length ? ' · <button class="linkbtn" data-mclear="1">Reset</button>' : ''}</p></div>`;
+}
+
 function viewMatches() {
-  const sessions = D.sessions.slice().reverse();
+  const want = (g) => (M.sport === 'all' || g.sport === M.sport) && M.players.every((n) => g.teams.some((t) => t.includes(n)));
+  const shown = D.games.filter(want);
+  const bar = matchBar(shown.length);
+  if (!shown.length) return `<section class="fade"><p class="kick">Every game ever logged</p><h1>Matches</h1>${bar}<section class="card"><p class="mut" style="margin:0">No games match. Try fewer players or another sport.</p></section></section>`;
+  // Closest / biggest wins: one flat list across every session
+  if (M.sort === 'close' || M.sort === 'blow') {
+    const list = shown.filter((g) => margin(g) !== null).sort((x, y) => (M.sort === 'close' ? margin(x) - margin(y) : margin(y) - margin(x)) || y.order - x.order);
+    const rows = list.map((g) => `<div class="mctx">${chip(g.sport)}<span class="mut">${S.fmtDate(g.date)} · ${esc(g.stage ? g.stage.charAt(0).toUpperCase() + g.stage.slice(1) : 'Game ' + g.num)} · won by ${margin(g)}</span></div>${matchRow(g)}`).join('');
+    return `<section class="fade"><p class="kick">${M.sort === 'close' ? 'Tightest finishes first' : 'Biggest margins first'}</p><h1>Matches</h1>${bar}<section class="card session">${rows}</section></section>`;
+  }
+  const asc = M.sort === 'old';
+  const ordered = (list) => list.slice().sort((x, y) => asc ? x.num - y.num : y.num - x.num).map(matchRow).join('');
+  const sessions = D.sessions.filter((s) => shown.some((g) => g.session === s));
+  if (!asc) sessions.reverse();
+  const filteredByPlayer = M.players.length > 0;
   const out = sessions.map((s) => {
-    const gs = D.games.filter((g) => g.session === s);
+    const gs = D.games.filter((g) => g.session === s && want(g));
     const groups = { po: gs.filter((g) => groupOf(g) === 'po'), rr: gs.filter((g) => groupOf(g) === 'rr'), other: gs.filter((g) => groupOf(g) === 'other') };
     const champs = s.champions ? `<span class="badge gold">Champions: ${teamTxt(s.champions, true)}</span>` : '';
-    const newest = (list) => list.slice().sort((a, b) => b.num - a.num).map(matchRow).join('');
     let body;
-    if (!groups.po.length && !groups.rr.length) {
-      body = newest(gs);
+    if (filteredByPlayer || (!groups.po.length && !groups.rr.length)) {
+      body = ordered(gs);
     } else {
       const tabs = [['po', 'Playoffs', groups.po.length], ['rr', 'Round robin', groups.rr.length], ['other', s.games.some((g) => g.stage === 'scrimmage') ? 'Scrimmages & pickup' : 'Other games', groups.other.length], ['all', 'All games', gs.length]]
         .filter((t) => t[2]);
       const cur = tabs.some((t) => t[0] === sessTab[s.id]) ? sessTab[s.id] : tabs[0][0];
-      const bar = `<div class="pills" role="group" aria-label="Show games" style="display:inline-flex;margin:14px 0 4px;background:var(--soft)">${tabs.map(([k, label, n]) =>
+      const tbar = `<div class="pills" role="group" aria-label="Show games" style="display:inline-flex;margin:14px 0 4px;background:var(--soft)">${tabs.map(([k, label, n]) =>
         `<button class="pill" data-stab="${esc(s.id)}|${k}" aria-pressed="${k === cur}">${label} <span class="soon">${n}</span></button>`).join('')}</div>`;
       let inner = '';
-      if (cur === 'po') inner = bracket(s, gs) + `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Playoff game details</summary>${newest(groups.po)}</details>`;
-      else if (cur === 'rr') inner = rrTable(s) + newest(groups.rr);
-      else if (cur === 'other') inner = newest(groups.other);
-      else inner = newest(gs);
-      body = bar + inner;
+      if (cur === 'po') inner = bracket(s, gs) + `<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Playoff game details</summary>${ordered(groups.po)}</details>`;
+      else if (cur === 'rr') inner = rrTable(s) + ordered(groups.rr);
+      else if (cur === 'other') inner = ordered(groups.other);
+      else inner = ordered(gs);
+      body = tbar + inner;
     }
     return `<section class="card session"><div class="session-head"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">${chip(s.sport)}<h2>${S.fmtDate(s.date)}</h2></div>${champs}</div>
-      <p class="mut" style="margin:8px 0 0">${esc(s.format || '')}</p>${body}</section>`;
+      <p class="mut" style="margin:8px 0 0">${esc(s.format || '')}${filteredByPlayer ? ` · ${gs.length} of ${s.games.length} games` : ''}</p>${body}</section>`;
   }).join('');
-  return `<section class="fade"><p class="kick">Newest first · every game ever logged</p><h1>Matches</h1>${out}</section>`;
+  return `<section class="fade"><p class="kick">${asc ? 'Oldest first' : 'Newest first'} · every game ever logged</p><h1>Matches</h1>${bar}${out}</section>`;
 }
 
 /* ---------- Players ---------- */
@@ -391,8 +424,7 @@ function viewGame(slug) {
   const w = g.winner - 1;
   const head = `<a class="back" href="#matches">← All matches</a>
     <div class="hero"><div><p class="kick mut">Basketball · ${S.fmtDate(g.date)} · game ${g.num} · ${esc(g.session.format || '')}</p>
-      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins <span style="white-space:nowrap">${g.score[w]}–${g.score[1 - w]}</span></h1>
-      <p class="mut" style="margin:10px 0 0;font-size:15px">${[mins && `${mins} long`, g.raw.overtime_s ? `${Math.floor(g.raw.overtime_s / 60)}:${String(g.raw.overtime_s % 60).padStart(2, '0')} of overtime` : '', `${g.teams[0].length}v${g.teams[1].length} at the end`].filter(Boolean).join(' · ')}</p></div>
+      <h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins <span style="white-space:nowrap">${g.score[w]}–${g.score[1 - w]}</span></h1></div>
       <div class="stats rl-teams">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
   let flow = '';
   if (hasFlow(g)) {
@@ -526,6 +558,19 @@ function route() {
 $view.addEventListener('click', (e) => {
   const t = e.target.closest('[data-stab]');
   if (t) { const [sid, k] = t.dataset.stab.split('|'); sessTab[sid] = k; route(); const again = document.querySelector(`[data-stab="${CSS.escape(t.dataset.stab)}"]`); if (again) again.focus({ preventScroll: true }); return; }
+  const m = e.target.closest('[data-msort],[data-msport],[data-mplayer],[data-mclear]');
+  if (m) {
+    const d = m.dataset;
+    if (d.msort) M.sort = d.msort;
+    if (d.msport) M.sport = d.msport;
+    if (d.mplayer) M.players = M.players.includes(d.mplayer) ? M.players.filter((n) => n !== d.mplayer) : [...M.players, d.mplayer];
+    if (d.mclear) { M.sort = 'new'; M.sport = 'all'; M.players = []; }
+    const key = Object.entries(d)[0];
+    route();
+    const again = document.querySelector(`[data-${key[0].replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${CSS.escape(key[1])}"]`);
+    if (again) again.focus({ preventScroll: true });
+    return;
+  }
   const b = e.target.closest('[data-board]');
   if (!b) return;
   boardSport = b.dataset.board;
