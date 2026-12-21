@@ -270,8 +270,9 @@ function viewGame(slug) {
   const w = g.winner - 1;
   const head = `<a class="back" href="#matches">← All matches</a>
     <div class="hero"><div><p class="kick mut">Basketball · ${S.fmtDate(g.date)} · game ${g.num} · ${esc(g.session.format || '')}</p>
-      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
-      <div class="stats">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
+      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins <span style="white-space:nowrap">${g.score[w]}–${g.score[1 - w]}</span></h1>
+      <p class="mut" style="margin:10px 0 0;font-size:15px">${[mins && `${mins} long`, g.raw.overtime_s ? `${Math.floor(g.raw.overtime_s / 60)}:${String(g.raw.overtime_s % 60).padStart(2, '0')} of overtime` : '', `${g.teams[0].length}v${g.teams[1].length} at the end`].filter(Boolean).join(' · ')}</p></div>
+      <div class="stats rl-teams">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
   let flow = '';
   if (hasFlow(g)) {
     const a = analyse(g);
@@ -325,15 +326,18 @@ function viewRLGame(g) {
   const mvp = Object.entries(box).find(([, b]) => b.mvp);
   const len = g.raw.clock_s || g.raw.duration_s, mins = len ? `${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}` : '';
   const head = `<a class="back" href="#matches">← All matches</a>
-    <div class="hero"><div><p class="kick mut">Rocket League · ${S.fmtDate(g.date)} · game ${g.num}${g.raw.overtime ? ' · overtime' : ''}${g.raw.map ? ' · ' + esc(g.raw.map) : ''}</p>
-      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
-      <div class="stats">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
-  const tiles = `<div class="tiles">
-    ${mvp ? `<div class="tile"><b>${esc(mvp[0])}</b><span>MVP</span></div>` : ''}
-    ${(() => { const r = Object.entries(box).sort((a, b) => (b[1].goals || 0) - (a[1].goals || 0)); const top = r[0]; return top && top[1].goals && !(r[1] && r[1][1].goals === top[1].goals) ? `<div class="tile"><b>${esc(top[0])}</b><span>most goals (${top[1].goals})</span></div>` : ''; })()}
-    ${(() => { const r = Object.entries(box).sort((a, b) => (b[1].saves || 0) - (a[1].saves || 0)); const top = r[0]; return top && top[1].saves && !(r[1] && r[1][1].saves === top[1].saves) ? `<div class="tile"><b>${esc(top[0])}</b><span>most saves (${top[1].saves})</span></div>` : ''; })()}
-    ${mins ? `<div class="tile"><b>${mins}</b><span>game length${g.raw.overtime_s ? ` · ${Math.floor(g.raw.overtime_s / 60)}:${String(g.raw.overtime_s % 60).padStart(2, '0')} in overtime` : ''}</span></div>` : ''}
-    <div class="tile"><b>${[0, 1].map((i) => g.teams[i].length).join('v')}</b><span>players at the end</span></div></div>`;
+    <div class="hero"><div><p class="kick mut">Rocket League · ${S.fmtDate(g.date)} · game ${g.num}${g.raw.map ? ' · ' + esc(g.raw.map) : ''}</p>
+      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins <span style="white-space:nowrap">${g.score[w]}–${g.score[1 - w]}</span></h1>
+      <p class="mut" style="margin:10px 0 0;font-size:15px">${[mins && `${mins} long`, g.raw.overtime_s ? `${Math.floor(g.raw.overtime_s / 60)}:${String(g.raw.overtime_s % 60).padStart(2, '0')} of overtime` : '', `${g.teams[0].length}v${g.teams[1].length} at the end`].filter(Boolean).join(' · ')}</p></div>
+      <div class="stats rl-teams">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
+  const lead = (k) => { const r = Object.entries(box).sort((x, y) => (y[1][k] || 0) - (x[1][k] || 0)); return r[0] && r[0][1][k] && !(r[1] && r[1][1][k] === r[0][1][k]) ? r[0] : null; };
+  const awards = [
+    mvp && ['MVP', mvp[0], `${mvp[1].score} pts`],
+    lead('goals') && ['Most goals', lead('goals')[0], `${lead('goals')[1].goals} goals`],
+    lead('saves') && ['Most saves', lead('saves')[0], `${lead('saves')[1].saves} saves`],
+    lead('demos') && ['Most demos', lead('demos')[0], `${lead('demos')[1].demos} demos`],
+  ].filter(Boolean);
+  const tiles = awards.length ? `<section class="card leaders" style="margin-top:20px"><h2>Game leaders</h2><div class="lead-grid">${awards.map(([l, n, v]) => `<div class="lead"><span class="lab">${l}</span><span class="who">${plink(n)}</span><span class="val">${v}</span></div>`).join('')}</div></section>` : '';
   const cols = deep ? ['Score', 'G', 'A', 'Sv', 'Sh', 'Demos', 'Boost'] : ['Score', 'G', 'A', 'Sv', 'Sh'];
   const tables = [0, 1].map((t) => {
     const rows = g.teams[t].slice().sort((a, b) => ((box[b] || {}).score || 0) - ((box[a] || {}).score || 0)).map((n) => {

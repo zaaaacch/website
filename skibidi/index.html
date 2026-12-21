@@ -114,6 +114,14 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 .bk-champ{background:var(--gold);color:#1B1D22;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:4px}.bk-champ b{font-size:20px;line-height:1.15}.bk-champ a{color:#1B1D22}
 .empty{padding:36px;text-align:center;color:var(--mut)}
 @media(max-width:600px){.wrap{padding:0 16px}.podium{min-height:0;padding:20px}.podium .place{font-size:44px}.grid3{gap:12px}.bracket{grid-template-columns:minmax(0,1fr)!important}.bk-match[aria-hidden]{display:none}.run{grid-template-columns:minmax(0,1fr)}.run .chip{justify-self:start}.card,.hero{padding:20px}table{font-size:14px}th,td{padding:10px 6px}.hide-sm{display:none}}
+.lead-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.lead{background:var(--soft);border-radius:16px;padding:14px 16px;display:grid;grid-template-rows:auto auto auto;gap:4px;align-content:start}
+.lead .lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.lead .who{font-weight:800;font-size:24px;line-height:1.1}.lead .who a{text-decoration:none}
+.lead .val{font-size:14px;color:var(--mut)}
+@media(max-width:860px) and (min-width:601px){.lead-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.lead-grid{grid-template-columns:1fr;gap:0;margin-top:6px}.lead{background:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line);grid-template-columns:1fr auto auto;grid-template-rows:auto;align-items:baseline;gap:12px}.lead:last-child{border-bottom:0}.lead .who{font-size:18px}.lead .val{min-width:52px;text-align:right}}
+@media(max-width:600px){.rl-teams{display:grid!important;grid-template-columns:1fr 1fr;gap:16px}.rl-teams .stat{min-width:0}}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -144,6 +152,6 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
