@@ -17,6 +17,7 @@ GAMES = os.path.join(HERE, '..', 'games.json')
 UPLOADS = os.path.join(HERE, 'ballchasing_uploads.json')   # replay file name -> ballchasing id
 CACHE = os.path.join(HERE, 'cache')                         # raw ballchasing JSON, not committed
 PLAYERS = os.path.join(HERE, 'rl_players.json')
+OVERRIDES = os.path.join(HERE, 'rl_overrides.json')        # per-replay fixes: played_at, title
 KEYFILE = os.path.join(os.path.expanduser('~'), '.ballchasing_key')
 DEMOS = [os.path.join(os.path.expanduser('~'), 'Documents', 'My Games', 'Rocket League', 'TAGame', d) for d in ('Demos', 'DemosEpic')]
 API = 'https://ballchasing.com/api'
@@ -105,7 +106,7 @@ def to_game(d, names):
     return {
         'teams': teams, 'score': goals, 'winner': 1 if goals[0] > goals[1] else 2,
         'status': 'played', 'include_in_scoring': True, 'stage': '',
-        'overtime': bool(d.get('overtime')), 'duration_s': d.get('duration'), 'map': d.get('map_name'),
+        'overtime': bool(d.get('overtime')), 'overtime_s': d.get('overtime_seconds'), 'duration_s': d.get('duration'), 'map': d.get('map_name'),
         'ballchasing_id': d['id'], 'link': f"https://ballchasing.com/replay/{d['id']}", 'played_at': d.get('date'),
         'players': box, 'score_source': 'ballchasing.com'
     }, sorted(unknown)
@@ -127,9 +128,11 @@ def night_of(iso):
 def rebuild(k):
     names = load(PLAYERS, {})
     ups = load(UPLOADS, {})
+    fixes = load(OVERRIDES, {})
     games, unknown = [], set()
     for rid in sorted(set(ups.values())):
         g, u = to_game(fetch(rid, k), names)
+        g.update({k2: v for k2, v in fixes.get(rid, {}).items() if k2 in ('played_at', 'title')})
         games.append(g); unknown.update(u)
     by_day = defaultdict(list)
     for g in games: by_day[night_of(g['played_at'])].append(g)

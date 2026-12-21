@@ -100,6 +100,7 @@ function matchRow(g) {
   if (g.raw.format) tags.push(esc(g.raw.format));
   let flow = '';
   if (g.sport === 'rocketleague' && g.winner) {
+    if (g.raw.title) tags.push(esc(g.raw.title));
     const mvp = g.box ? Object.entries(g.box).find(([, b]) => b.mvp) : null;
     if (mvp) tags.push(`MVP: ${esc(mvp[0])}`);
     if (g.raw.overtime) tags.push('Overtime');
@@ -264,7 +265,7 @@ function viewGame(slug) {
   const w = g.winner - 1;
   const head = `<a class="back" href="#matches">← All matches</a>
     <div class="hero"><div><p class="kick mut">Basketball · ${S.fmtDate(g.date)} · game ${g.num} · ${esc(g.session.format || '')}</p>
-      <h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
+      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
       <div class="stats">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
   let flow = '';
   if (hasFlow(g)) {
@@ -320,13 +321,13 @@ function viewRLGame(g) {
   const mins = g.raw.duration_s ? `${Math.floor(g.raw.duration_s / 60)}:${String(g.raw.duration_s % 60).padStart(2, '0')}` : '';
   const head = `<a class="back" href="#matches">← All matches</a>
     <div class="hero"><div><p class="kick mut">Rocket League · ${S.fmtDate(g.date)} · game ${g.num}${g.raw.overtime ? ' · overtime' : ''}${g.raw.map ? ' · ' + esc(g.raw.map) : ''}</p>
-      <h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
+      ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
       <div class="stats">${[0, 1].map((i) => `<div class="stat"><b style="color:${i ? '#F2A33A' : '#8FB0FF'}">${g.score[i]}</b><span class="mut">${names[i]}: ${g.teams[i].map(esc).join(', ')}</span></div>`).join('')}</div></div>`;
   const tiles = `<div class="tiles">
     ${mvp ? `<div class="tile"><b>${esc(mvp[0])}</b><span>MVP</span></div>` : ''}
     ${(() => { const r = Object.entries(box).sort((a, b) => (b[1].goals || 0) - (a[1].goals || 0)); const top = r[0]; return top && top[1].goals && !(r[1] && r[1][1].goals === top[1].goals) ? `<div class="tile"><b>${esc(top[0])}</b><span>most goals (${top[1].goals})</span></div>` : ''; })()}
     ${(() => { const r = Object.entries(box).sort((a, b) => (b[1].saves || 0) - (a[1].saves || 0)); const top = r[0]; return top && top[1].saves && !(r[1] && r[1][1].saves === top[1].saves) ? `<div class="tile"><b>${esc(top[0])}</b><span>most saves (${top[1].saves})</span></div>` : ''; })()}
-    ${mins ? `<div class="tile"><b>${mins}</b><span>game length</span></div>` : ''}
+    ${mins ? `<div class="tile"><b>${mins}</b><span>game length${g.raw.overtime_s ? ` · ${Math.floor(g.raw.overtime_s / 60)}:${String(g.raw.overtime_s % 60).padStart(2, '0')} in overtime` : ''}</span></div>` : ''}
     <div class="tile"><b>${[0, 1].map((i) => g.teams[i].length).join('v')}</b><span>players at the end</span></div></div>`;
   const cols = deep ? ['Score', 'G', 'A', 'Sv', 'Sh', 'Demos', 'Boost'] : ['Score', 'G', 'A', 'Sv', 'Sh'];
   const tables = [0, 1].map((t) => {
