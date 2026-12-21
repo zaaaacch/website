@@ -152,18 +152,20 @@ function bracket(s, gs) {
   return `<div class="scroll"><div class="bracket" style="grid-template-columns:repeat(${cols.length},minmax(210px,1fr))">
     ${cols.map(([h, body]) => `<div class="bk-col"><h3>${h}</h3><div class="bk-body">${body}</div></div>`).join('')}</div></div>`;
 }
-const M = { sort: 'new', sport: 'all', players: [] };
+const M = { sort: 'new', sport: 'all', players: [], open: false };
 const margin = (g) => (g.score && g.winner && g.status === 'played' ? Math.abs(g.score[0] - g.score[1]) : null);
 function matchBar(total) {
   const pill = (attr, k, label, on) => `<button class="pill" ${attr}="${k}" aria-pressed="${on}">${label}</button>`;
   const sorts = [['new', 'Newest'], ['old', 'Oldest'], ['close', 'Closest'], ['blow', 'Biggest wins']];
   const sports = [['all', 'All sports'], ...['pickleball', 'basketball', 'rocketleague'].filter((k) => D.games.some((g) => g.sport === k)).map((k) => [k, SPORT_NAMES[k]])];
   const names = Object.keys(D.players).sort();
-  return `<div class="mfilters card">
-    <div class="mrow"><span class="mlab">Sort</span><div class="pills mp">${sorts.map(([k, l]) => pill('data-msort', k, l, M.sort === k)).join('')}</div></div>
+  const active = [M.sort !== 'new' && sorts.find((s) => s[0] === M.sort)[1], M.sport !== 'all' && SPORT_NAMES[M.sport], ...M.players].filter(Boolean);
+  return `<details class="mfilters card" ${M.open ? 'open' : ''}>
+    <summary><span class="msum-t">Sort &amp; filter</span><span class="msum-v">${active.length ? active.map(esc).join(' · ') : 'Newest · all sports · everyone'}</span><span class="msum-n">${total} game${total === 1 ? '' : 's'}</span><span class="msum-c" aria-hidden="true"></span></summary>
+    <div class="mbody"><div class="mrow"><span class="mlab">Sort</span><div class="pills mp">${sorts.map(([k, l]) => pill('data-msort', k, l, M.sort === k)).join('')}</div></div>
     <div class="mrow"><span class="mlab">Sport</span><div class="pills mp">${sports.map(([k, l]) => pill('data-msport', k, l, M.sport === k)).join('')}</div></div>
     <div class="mrow"><span class="mlab">Featuring</span><div class="mchips">${names.map((n) => `<button class="mchip" data-mplayer="${esc(n)}" aria-pressed="${M.players.includes(n)}">${esc(n)}</button>`).join('')}</div></div>
-    <p class="mut" style="margin:10px 0 0;font-size:14px">${total} game${total === 1 ? '' : 's'}${M.players.length ? ` with ${M.players.map(esc).join(' and ')} in them` : ''}${M.sort !== 'new' || M.sport !== 'all' || M.players.length ? ' · <button class="linkbtn" data-mclear="1">Reset</button>' : ''}</p></div>`;
+    <p class="mut" style="margin:10px 0 0;font-size:14px">${total} game${total === 1 ? '' : 's'}${M.players.length ? ` with ${M.players.map(esc).join(' and ')} in them` : ''}${M.sort !== 'new' || M.sport !== 'all' || M.players.length ? ' · <button class="linkbtn" data-mclear="1">Reset</button>' : ''}</p></div></details>`;
 }
 
 function viewMatches() {
@@ -578,6 +580,7 @@ $view.addEventListener('click', (e) => {
   route();
 });
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+$view.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('mfilters')) M.open = e.target.open; }, true);
 
 fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((log) => {
   D = S.build(log);

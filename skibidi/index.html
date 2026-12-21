@@ -138,7 +138,15 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .sport-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
 .sport-hero.c-pickleball .pills,.sport-hero.c-basketball .pills,.sport-hero.c-rocketleague .pills{background:rgba(255,255,255,.18)}
 .sport-hero .pill{color:inherit}.sport-hero .pill[aria-pressed=true]{background:#1B1D22;color:#fff}
-.mfilters{margin:18px 0 20px;display:flex;flex-direction:column;gap:12px}
+.mfilters{margin:18px 0 20px;padding:0}
+.mfilters summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 22px;min-height:56px;border-radius:24px}
+.mfilters summary::-webkit-details-marker{display:none}
+.mfilters summary:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+.msum-t{font-weight:800;font-size:17px}.msum-v{color:var(--mut);font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msum-n{font-size:14px;font-weight:700;white-space:nowrap;margin-left:auto}
+.msum-c{width:10px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .2s;flex:none}
+.mfilters[open] .msum-c{transform:rotate(-135deg) translateY(-2px)}
+.mbody{display:flex;flex-direction:column;gap:12px;padding:4px 22px 20px;border-top:1px solid var(--line);padding-top:16px}
 .mrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.mlab{width:80px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
 .mp{display:inline-flex;background:var(--soft)}
 .mchips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
@@ -146,7 +154,7 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .mchip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--link);font-weight:700;cursor:pointer;text-decoration:underline}
 .mctx{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;font-size:13px}
-@media(max-width:600px){.mrow{flex-direction:column;align-items:stretch;gap:8px}.mlab{width:auto}
+@media(max-width:600px){.mfilters summary{padding:14px 18px;flex-wrap:wrap;row-gap:2px}.msum-v{order:3;flex-basis:100%}.mbody{padding:14px 18px 18px}.mrow{flex-direction:column;align-items:stretch;gap:8px}.mlab{width:auto}
 .mp{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.mp::-webkit-scrollbar{display:none}.mp .pill{flex:0 0 auto;padding:0 14px}
 .mchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mchips::-webkit-scrollbar{display:none}.mchip{flex:0 0 auto}}
 .swipe{display:none}
@@ -179,6 +187,6 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
