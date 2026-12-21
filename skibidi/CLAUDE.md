@@ -1,0 +1,8 @@
+# skibidi.stats
+
+Read UPDATING.md before adding games or changing the site. In short:
+
+- `games.json` is the only place games are logged. Never hand-edit a stat, record or list.
+- Add pickleball and simple basketball recaps with `node tools/add.js recap.txt`.
+- Run `node tools/update.js` before every push. Push only when it says READY, and check its "What changed" list against the recap.
+- Friends mostly use phones. Look at any design change at 360 to 390 px wide.

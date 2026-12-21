@@ -5,11 +5,19 @@ Every page (leaderboards, matches, brackets, player pages, badges, game breakdow
 Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibidi/` folder of the github.com/zaaaacch/website repo (branch main).
 
 ## Steps
-1. `git pull` in the website repo. `skibidi/games.json` there is the source of truth.
-2. Append a new session to `sessions` (newest last). Don't edit old sessions unless a score is being corrected.
-3. Run `python check_games.py games.json` from `skibidi/`. Fix every ERROR; look at every WARN (a WARN about two similar names is almost always a typo).
-4. Commit and push only `skibidi/games.json`. Pages redeploys in a minute or two; friends just refresh.
-5. If app.js, stats.js or index.html change, bump the `?v=` number on their script tags in index.html so browsers load the new code.
+Run these from the `skibidi/` folder, with Node and Python installed.
+
+1. `git pull`. `games.json` is the source of truth.
+2. Add the games:
+   - **Pickleball, or basketball in 1s and 2s without a shot log:** write the recap to a text file outside the repo and run `node tools/add.js recap.txt`. The format is at the top of `tools/add.js`. It refuses misspelled names. Add `--dry-run` to look first, `--append` for more games in a session that is already logged, and `--new Sam` for a first-time player.
+   - **Rocket League:** `python tools/ballchasing_sync.py` on zach's PC (see below).
+   - **Basketball with a shot log, or in 2s and 3s:** append a session to `games.json` by hand, using the shapes below.
+3. `node tools/update.js`. It checks the data, refreshes the cache tags in index.html, opens every page at phone size, and prints what changed: new games, standings, records, awards, champions and the top of each Latest games box. Read that list against the recap. If a record should have moved and isn't there, something was logged wrong.
+4. When it says READY, commit `games.json` (and `index.html` if the cache tags changed) and push. Pages redeploys in a minute or two.
+
+Without Node, run `python check_games.py games.json` and open `tools/regression.html` from a local server. If a .js file changed, change its `?v=` tag in index.html too.
+
+Nothing on the site is updated by hand. Records, awards, champions, runners-up, round robin tables, ratings, streaks, recaps, badges and Latest games all come from the games. Don't edit old sessions unless a score is being corrected.
 
 ## Session shape
 ```json
@@ -20,9 +28,11 @@ Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibi
   "format": "Doubles round robin and playoffs",
   "teams": [["Jack","Liam"], ["Ian","Dylan"]],   // default teams for games that don't list their own
   "games": [ ... ],
-  "round_robin": [ {"seed":1,"team":["Jack","Liam"],"wins":4,"losses":0,"differential":23} ],  // optional
-  "champions": ["Jack","Liam"],             // optional, must match the final's winner
-  "runners_up": ["Ian","Dylan"]             // optional, else taken from the final
+  // round_robin, champions and runners_up are optional: leave them out and the site works them out
+  // from the games. Only write them to override that, for example seeds that broke a tie differently.
+  "round_robin": [ {"seed":1,"team":["Jack","Liam"],"wins":4,"losses":0,"differential":23} ],
+  "champions": ["Jack","Liam"],
+  "runners_up": ["Ian","Dylan"]
 }
 ```
 
@@ -35,7 +45,8 @@ Live at https://zachbeattie.com/skibidi/, served by GitHub Pages from the `skibi
 - `stage`: round robin | play-in | semifinal | final | scrimmage | pickup. Play-in, semifinal and final feed the bracket.
 - `status`: played | forfeit | skipped. Forfeits and skipped games never count.
 - Scrimmages and pickup games: `"include_in_scoring": false, "counts_for_individual_stats": true` (count for players, not the round robin table).
-- Outsiders: name them "Unknown opponent 1", "Unknown opponent 2". They never appear as players.
+- Outsiders: name them "Unknown opponent 1", "Unknown opponent 2". They never appear as players, and the site shows them as "2 unknown players".
+- `note` and `format` are shown on the site, so write them for the players: short, and no logging instructions.
 - Guests: add a first name to `guests` at the top of games.json to show them in a game without a player page, rating or ranking. Remove the name to give them a page.
 - A round robin game that doubled as the play-in: keep stage "round robin" and put "play-in" in its `note`.
 - A score worked out rather than recorded: say so in `score_source` (any text containing "inferred") and the site labels it "Score estimated".
@@ -55,9 +66,9 @@ Same session/game shape with sport "rocketleague"; score = goals. The leaderboar
 ## Rocket League (automatic, from replays)
 
 1. Play private matches. Rocket League saves replays to Documents\My Games\Rocket League\TAGame\DemosEpic (or Demos).
-2. `python tools/ballchasing_sync.py` uploads new replays to ballchasing.com (unlisted), pulls each player's stats and rebuilds the Rocket League sessions in games.json. Games played before 6am Eastern count toward the previous night.
+2. `python tools/ballchasing_sync.py` uploads new replays to ballchasing.com (unlisted), pulls each player's stats and rebuilds the Rocket League sessions in games.json. Games played before 6am Eastern count toward the previous night. Each run rebuilds every session marked `"source": "ballchasing"`, so a game with no replay has to go in its own session without that `source`.
 3. New gamertag? Add it to tools/rl_players.json (gamertag -> name) and run the script again; it rebuilds from the local cache without re-uploading.
-4. `python check_games.py`, then commit games.json, tools/rl_players.json and tools/ballchasing_uploads.json and push.
+4. `node tools/update.js`, then commit games.json, tools/rl_players.json and tools/ballchasing_uploads.json and push.
 
 The key lives in %USERPROFILE%\.ballchasing_key (set it with `python tools/ballchasing_sync.py setkey`). Never commit it. tools/cache/ is gitignored.
 

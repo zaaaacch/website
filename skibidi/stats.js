@@ -16,6 +16,39 @@
   let logYear = '';         // dates outside the latest year in the log are shown with their year
   const isOutsider = (n) => /^unknown/i.test(n) || guests.has(n);
 
+  // "A", "A & B", "A, B & C"
+  const list = (names) => names.length < 3 ? names.join(' & ') : names.slice(0, -1).join(', ') + ' & ' + names[names.length - 1];
+  // names as shown on the site: "Unknown opponent 1" and "Unknown opponent 2" become "2 unknown players",
+  // and an unmapped Rocket League gamertag, "Unknown (tag)", becomes the tag
+  function people(team) {
+    const tag = (n) => (/^unknown \((.+)\)$/i.exec(n) || [])[1];
+    const shown = team.filter((n) => !/^unknown/i.test(n) || tag(n)).map((n) => tag(n) || n);
+    const x = team.length - shown.length;
+    return x ? [...shown, x === 1 ? 'an unknown player' : `${x} unknown players`] : shown;
+  }
+
+  // Anything a session leaves out is worked out from its games: the round robin table (wins, then
+  // point difference), the champions and the runners-up. Values written in the log win.
+  function complete(s) {
+    const add = {};
+    const teamsOf = (g) => g.teams || s.teams;
+    if (!s.round_robin) {
+      const rows = {};
+      s.games.filter((g) => g.stage === 'round robin' && (g.status || 'played') === 'played' && g.winner && g.include_in_scoring !== false && g.counts_for_standings !== false)
+        .forEach((g) => teamsOf(g).forEach((t, i) => {
+          const r = rows[t.slice().sort().join('|')] = rows[t.slice().sort().join('|')] || { team: t, wins: 0, losses: 0, differential: 0 };
+          g.winner === i + 1 ? r.wins++ : r.losses++;
+          r.differential += g.score[i] - g.score[1 - i];
+        }));
+      const table = Object.values(rows).sort((a, b) => b.wins / (b.wins + b.losses) - a.wins / (a.wins + a.losses) || b.wins - a.wins || b.differential - a.differential);
+      if (table.length) add.round_robin = table.map((r, i) => ({ seed: i + 1, ...r }));
+    }
+    const final = s.games.filter((g) => g.stage === 'final' && g.winner).pop();
+    if (final && !s.champions) add.champions = teamsOf(final)[final.winner - 1];
+    if (final && !s.runners_up) add.runners_up = teamsOf(final)[2 - final.winner];
+    return Object.keys(add).length ? { ...s, ...add } : s;
+  }
+
   // The version of a game that overall stats read: { score, box, events }. Same as what was
   // logged, except that 2s-and-3s games are converted to 1s and 2s (one point off every basket).
   // With no baskets logged, `overall_score` in the log gives an estimated converted score.
@@ -33,7 +66,7 @@
 
   function build(log) {
     guests = new Set(log.guests || []);
-    const sessions = [...log.sessions].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const sessions = log.sessions.map(complete).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     logYear = sessions.length ? sessions[sessions.length - 1].date.slice(0, 4) : '';
     const games = [];
     sessions.forEach((s, si) => {
@@ -62,7 +95,7 @@
 
     const P = {};
     const player = (n) => P[n] || (P[n] = {
-      name: n, sports: {}, h2h: {}, partners: {}, titles: [], runnerUps: [], badges: [], results: []
+      name: n, sports: {}, h2h: {}, partners: {}, titles: [], runnerUps: [], badges: [], hats: [], tops: [], results: []
     });
     const sp = (p, sport) => p.sports[sport] || (p.sports[sport] = {
       w: 0, l: 0, pf: 0, pa: 0, gp: 0, pts: 0, ptsGames: 0, fgm: 0, fga: 0, oneM: 0, oneA: 0, twoM: 0, twoA: 0, best: 0,
@@ -108,14 +141,14 @@
       if (g.box && g.sport === 'rocketleague') {
         Object.entries(g.box).forEach(([n, b]) => {
           if (isOutsider(n)) return;
-          if ((b.goals || 0) >= 3) player(n).badges.push({ kind: 'blue', text: `Hat trick · ${b.goals} goals, ${fmtDate(g.date)} game ${g.num}` });
+          if ((b.goals || 0) >= 3) player(n).hats.push({ v: b.goals, g });
         });
       }
       // top scorer badge
       if (g.box && g.sport === 'basketball') {
         const top = Object.entries(g.overall.box).filter(([, b]) => typeof b.points === 'number').sort((a, b) => b[1].points - a[1].points);
         if (top.length && !isOutsider(top[0][0]) && (top.length < 2 || top[0][1].points > top[1][1].points)) {
-          player(top[0][0]).badges.push({ kind: 'blue', text: `Led all scorers · ${top[0][1].points} pts, ${fmtDate(g.date)} game ${g.num}` });
+          player(top[0][0]).tops.push({ v: top[0][1].points, g });
         }
       }
     });
@@ -123,15 +156,11 @@
     // titles, runner-ups and unbeaten round robins
     sessions.forEach((s) => {
       const name = SPORTS[s.sport] ? SPORTS[s.sport].name : s.sport;
-      let ru = s.runners_up;
-      if (!ru) {
-        const f = s.games.find((g) => g.stage === 'final' && g.winner);
-        if (f) ru = (f.teams || s.teams)[2 - f.winner];
-      }
-      (s.champions || []).forEach((n) => player(n).titles.push({ date: s.date, sport: s.sport, with: s.champions.filter((x) => x !== n) }));
-      (ru || []).forEach((n) => player(n).runnerUps.push({ date: s.date, sport: s.sport }));
+      const crew = (names) => (names || []).filter((n) => !isOutsider(n));
+      crew(s.champions).forEach((n) => player(n).titles.push({ date: s.date, sport: s.sport, with: s.champions.filter((x) => x !== n) }));
+      crew(s.runners_up).forEach((n) => player(n).runnerUps.push({ date: s.date, sport: s.sport }));
       (s.round_robin || []).forEach((r) => {
-        if (r.losses === 0 && r.wins >= 3) r.team.forEach((n) => player(n).badges.push({ kind: 'blue', text: `Unbeaten round robin · ${name}, ${fmtDate(s.date)}` }));
+        if (r.losses === 0 && r.wins >= 3) crew(r.team).forEach((n) => player(n).badges.push({ kind: 'blue', text: `Unbeaten round robin · ${name}, ${fmtDate(s.date)}` }));
       });
     });
 
@@ -139,10 +168,21 @@
       p.results.sort((a, b) => a.g.order - b.g.order);
       p.w = p.results.filter((r) => r.won).length;
       p.l = p.results.length - p.w;
+      // one badge per feat however often it happens, so the list stays short as games add up
+      const feat = (list, one, many) => {
+        if (!list.length) return;
+        const top = list.reduce((a, b) => (b.v >= a.v ? b : a)), when = `${fmtDate(top.g.date)} game ${top.g.num}`;
+        p.badges.push({ kind: 'blue', text: list.length === 1 ? one(top.v, when) : many(list.length, top.v, when) });
+      };
+      feat(p.tops, (v, when) => `Led all scorers · ${v} pts, ${when}`, (n, v, when) => `Led all scorers ${n}× · best ${v} pts, ${when}`);
+      feat(p.hats, (v, when) => `Hat trick · ${v} goals, ${when}`, (n, v, when) => `${n} hat tricks · best ${v} goals, ${when}`);
       const rl = p.sports.rocketleague;
       if (rl && rl.mvps) p.badges.push({ kind: 'gold', text: `${rl.mvps}× MVP · Rocket League` });
       p.titles.forEach((t) => p.badges.unshift({ kind: 'gold', text: `Champion · ${SPORTS[t.sport].name}, ${fmtDate(t.date)}` }));
-      p.runnerUps.forEach((t) => p.badges.push({ kind: 'plain', text: `Runner-up · ${SPORTS[t.sport].name}, ${fmtDate(t.date)}` }));
+      Object.keys(SPORTS).forEach((k) => {
+        const ru = p.runnerUps.filter((t) => t.sport === k);
+        if (ru.length) p.badges.push({ kind: 'plain', text: `Runner-up${ru.length > 1 ? ` ${ru.length}×` : ''} · ${SPORTS[k].name}, ${ru.length > 1 ? 'last ' : ''}${fmtDate(ru[ru.length - 1].date)}` });
+      });
       p.initials = p.name.slice(0, 2).toUpperCase();
       p.slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     });
@@ -173,6 +213,6 @@
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function fmtDate(d) { const [y, m, day] = d.split('-').map(Number); return `${MONTHS[m - 1]} ${day}${logYear && String(y) !== logYear ? ', ' + y : ''}`; }
 
-  const api = { build, pct, ppg, fgp, avgScore, fmtDate, isOutsider };
+  const api = { build, pct, ppg, fgp, avgScore, fmtDate, isOutsider, list, people };
   if (typeof module !== 'undefined') module.exports = api; else root.Stats = api;
 })(this);

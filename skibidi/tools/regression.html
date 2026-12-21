@@ -87,9 +87,31 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   Object.entries(I.records).forEach(([sport, list]) => list.forEach((r) => r.holders.forEach((h) => { if (h.g && h.g.sport !== sport) recbad.push(`${r.label} -> ${h.g.id}`); })));
   test('Record holders point at games of the same sport', !recbad.length, recbad.join('\n'));
 
+  // champions, runners-up and the round robin table come out right when the log leaves them out
+  const bare = Stats.build({ ...log, sessions: log.sessions.map((s) => { const c = { ...s }; ['champions', 'runners_up', 'round_robin'].forEach((k) => delete c[k]); return c; }) });
+  const dbad = [], srt = (t) => (t || []).slice().sort().join('/');
+  log.sessions.forEach((s) => {
+    const c = bare.sessions.find((x) => x.id === s.id);
+    if (s.champions && srt(c.champions) !== srt(s.champions)) dbad.push(`${s.id}: champions ${srt(c.champions)}`);
+    if (s.runners_up && srt(c.runners_up) !== srt(s.runners_up)) dbad.push(`${s.id}: runners-up ${srt(c.runners_up)}`);
+    if (s.round_robin) { const f = (l) => l.map((r) => `${srt(r.team)} ${r.wins}-${r.losses} ${r.differential}`).join(', '); if (f(c.round_robin || []) !== f(s.round_robin)) dbad.push(`${s.id}: table ${f(c.round_robin || [])}`); }
+  });
+  test('Champions, runners-up and round robin tables work themselves out from the games', !dbad.length, dbad.join('\n'));
+  // a pretend new session reaches everything on its own: records, champions, ratings, streaks, latest game
+  const [a1, a2, b1, b2] = Object.keys(D.players);
+  const day = `${+D.last.slice(0, 4) + 1}-06-01`;
+  const next = Stats.build({ ...log, sessions: [{ id: 'test', date: day, sport: 'pickleball', games: [{ game: 1, stage: 'final', teams: [[a1, a2], [b1, b2]], winner: 1, score: [99, 0] }] }, ...log.sessions] });
+  const nI = Insights.build(next), big = nI.records.pickleball.find((r) => r.label === 'Biggest win');
+  test('A new game updates records, champions, ratings, streaks and the latest game by itself',
+    next.last === day && next.games[next.games.length - 1].id === 'test#1' && big.value === 99 && big.holders[0].g.id === 'test#1'
+    && next.players[a1].titles.some((t) => t.date === day) && nI.ratings.R.pickleball[a1].history.slice(-1)[0].g.id === 'test#1' && nI.streaks[a1].pickleball.current > 0);
+  Stats.build(log);
+
   /* ---------- the Dec 20, 2026 snapshot the audit was written against ---------- */
   group('Dec 20, 2026 snapshot (from the Codex audit)');
-  const S20 = Stats.build({ sessions: log.sessions.filter((s) => s.date >= '2026-12-15' && s.date <= '2026-12-20') });
+  // by id, so games added later for those same days don't change the snapshot
+  const SNAP = ['2026-12-15-pickleball-01', '2026-12-15-basketball-01', '2026-12-19-rocketleague-01', '2026-12-20-pickleball-01', '2026-12-20-rocketleague-01'];
+  const S20 = Stats.build({ sessions: log.sessions.filter((s) => SNAP.includes(s.id)) });
   const I20 = Insights.build(S20);
   const r = (n) => Math.round(I20.ratings.R.pickleball[n].now);
   eq('Play-in moved before its semifinal: ratings', ['Jack', 'Liam', 'Cooper', 'Kai', 'Zach', 'Steven'].map(r), [1108, 1071, 980, 887, 824, 980]);
@@ -114,10 +136,10 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   eq('Overall stats see it in 1s and 2s', old.overall.score, [22, 25]);
   eq('Converted baskets end on the converted score', old.overall.events[old.overall.events.length - 1].score_after, [22, 25]);
   eq('Converted points: Ian and Cooper', ['Ian', 'Cooper'].map((n) => old.overall.box[n].points), [14, 12]);
-  const without = Stats.build({ ...log, sessions: log.sessions.filter((s) => s !== old.session) });
+  const without = Stats.build({ ...log, sessions: log.sessions.filter((s) => s.id !== old.session.id) });
   eq('It adds no shots to anyone', Object.values(D.players).map((p) => (p.sports.basketball || {}).fga || 0), Object.keys(D.players).map((n) => (((without.players[n] || { sports: {} }).sports.basketball || {}).fga || 0)));
   const d26 = D.games.find((g) => g.id === '2025-12-26-basketball-01#1');
-  const no26 = Stats.build({ ...log, sessions: log.sessions.filter((s) => s !== d26.session) });
+  const no26 = Stats.build({ ...log, sessions: log.sessions.filter((s) => s.id !== d26.session.id) });
   const all11 = d26.teams.flat();
   test('Dec 26 counts as one game for all 11 players', d26.counted && all11.length === 11 && all11.every((n) => { const a = D.players[n], b = no26.players[n]; return a.w + a.l === b.w + b.l + 1; }));
   eq('Dec 26 changes nobody\'s points or shooting', all11.map((n) => { const s = D.players[n].sports.basketball; return [s.pts, s.ptsGames, s.fga, s.fgm]; }), all11.map((n) => { const s = no26.players[n].sports.basketball; return [s.pts, s.ptsGames, s.fga, s.fgm]; }));
@@ -130,6 +152,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   test('History-only games change no record, stat or rating', hist.every((g) => !g.counted) && JSON.stringify([sum(D), rate(I), I.awards]) === JSON.stringify([sum(noHist), rate(Insights.build(noHist)), Insights.build(noHist).awards]));
   Stats.build(log); // guests and the year rule follow the last log built
 
+  // the ordering players see: the first game in each "Latest games" box is the newest one logged
   /* ---------- every page renders ---------- */
   group('Every page renders (in the frame below, phone width)');
   const frame = document.getElementById('site');
@@ -137,8 +160,10 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   const w = frame.contentWindow;
   await new Promise((ok) => { const t = setInterval(() => { if (w.document.querySelector('main section')) { clearInterval(t); ok(); } }, 50); });
   const errs = []; w.addEventListener('error', (e) => errs.push(e.message));
+  // a table that runs past its box needs the pinned-column "wide" style and a swipe hint, or columns just vanish
+  const cut = () => [...w.document.querySelectorAll('main .scroll')].some((x) => x.offsetParent && x.scrollWidth > x.clientWidth + 1 && !(x.classList.contains('wide') && x.nextElementSibling && x.nextElementSibling.classList.contains('swipe')));
   const slug = (g) => `game-${g.session.id}-${g.num}`.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-  const hashes = ['leaderboards', 'matches', 'players', 'records', ...['pickleball', 'basketball', 'rocketleague'].map((k) => 'records/' + k)];
+  const hashes = ['leaderboards', ...['pickleball', 'basketball', 'rocketleague'].map((k) => 'leaderboards/' + k), 'matches', 'players', 'records', ...['pickleball', 'basketball', 'rocketleague'].map((k) => 'records/' + k)];
   D.games.forEach((g) => hashes.push(slug(g)));
   // Rivalries: every pair, against and together, plus each sport for the most-played pair
   hashes.push('rivals');
@@ -158,7 +183,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
     await new Promise((ok) => setTimeout(ok, 40));
     const txt = w.document.querySelector('main').innerText;
     const wide = w.document.documentElement.scrollWidth > w.innerWidth + 1;
-    if (errs.length || /Nothing here|undefined|NaN|Infinity|\[object/.test(txt) || wide) broken.push(`${h}: ${errs.join('; ') || (wide ? 'page wider than the screen' : (txt.match(/.{0,30}(Nothing here|undefined|NaN|Infinity|\[object).{0,30}/) || [''])[0])}`);
+    if (errs.length || /Nothing here|undefined|NaN|Infinity|\[object/.test(txt) || wide || cut()) broken.push(`${h}: ${errs.join('; ') || (wide ? 'page wider than the screen' : cut() ? 'a table is cut off' : (txt.match(/.{0,30}(Nothing here|undefined|NaN|Infinity|\[object).{0,30}/) || [''])[0])}`);
   }
   test(`All ${hashes.length} pages render without errors, blank values or sideways overflow`, !broken.length, broken.join('\n'));
   // every in-page link goes somewhere real
@@ -185,6 +210,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
     D.games.filter((g) => g.sport === k && g.counted).forEach((g) => { if (!has(g, main().querySelector('aside'))) missing.push(`Leaderboards side box: ${g.id}`); });
   }
   w.location.hash = 'matches'; await wait();
+  if (main().querySelector('[data-mall]')) { main().querySelector('[data-mall]').click(); await wait(); }
   for (const s of D.sessions) {
     const btn = () => [...main().querySelectorAll('[data-sclose]')].find((b) => b.dataset.sclose === s.id);
     const wasShut = btn() && btn().getAttribute('aria-expanded') === 'false';

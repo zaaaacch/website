@@ -874,7 +874,7 @@
           "status": "played",
           "include_in_scoring": true,
           "score_source": "recap",
-          "note": "Also served as play-in. Count once."
+          "note": "Doubled as the play-in."
         },
         {
           "game": 11,
@@ -3184,7 +3184,7 @@
               "mvp": false,
               "demos": 1,
               "demos_taken": 0,
-              "boost_avg": 51.0,
+              "boost_avg": 51,
               "boost_stolen": 650,
               "supersonic_s": 22.8,
               "avg_speed": 1293,
@@ -3283,7 +3283,7 @@
               "demos_taken": 0,
               "boost_avg": 57.3,
               "boost_stolen": 188,
-              "supersonic_s": 12.0,
+              "supersonic_s": 12,
               "avg_speed": 1081,
               "seconds": 316
             },
@@ -3542,7 +3542,7 @@
               "mvp": false,
               "demos": 0,
               "demos_taken": 0,
-              "boost_avg": 58.0,
+              "boost_avg": 58,
               "boost_stolen": 195,
               "supersonic_s": 13.7,
               "avg_speed": 1177,
@@ -3690,7 +3690,7 @@
               "mvp": false,
               "demos": 0,
               "demos_taken": 0,
-              "boost_avg": 50.0,
+              "boost_avg": 50,
               "boost_stolen": 297,
               "supersonic_s": 12.2,
               "avg_speed": 1145,
@@ -3856,7 +3856,7 @@
               "demos_taken": 2,
               "boost_avg": 42.9,
               "boost_stolen": 62,
-              "supersonic_s": 6.0,
+              "supersonic_s": 6,
               "avg_speed": 1143,
               "seconds": 346
             },
@@ -4168,7 +4168,7 @@
               "demos_taken": 4,
               "boost_avg": 47.5,
               "boost_stolen": 499,
-              "supersonic_s": 21.0,
+              "supersonic_s": 21,
               "avg_speed": 1366,
               "seconds": 336
             },
@@ -4198,7 +4198,7 @@
               "mvp": false,
               "demos": 1,
               "demos_taken": 4,
-              "boost_avg": 42.0,
+              "boost_avg": 42,
               "boost_stolen": 257,
               "supersonic_s": 38.6,
               "avg_speed": 1482,
@@ -4410,7 +4410,7 @@
               "mvp": false,
               "demos": 1,
               "demos_taken": 3,
-              "boost_avg": 37.0,
+              "boost_avg": 37,
               "boost_stolen": 96,
               "supersonic_s": 12.7,
               "avg_speed": 1305,
@@ -4659,7 +4659,7 @@
               "mvp": false,
               "demos": 1,
               "demos_taken": 0,
-              "boost_avg": 62.0,
+              "boost_avg": 62,
               "boost_stolen": 258,
               "supersonic_s": 27.7,
               "avg_speed": 1419,
@@ -4707,7 +4707,7 @@
               "mvp": true,
               "demos": 0,
               "demos_taken": 0,
-              "boost_avg": 48.0,
+              "boost_avg": 48,
               "boost_stolen": 165,
               "supersonic_s": 24.1,
               "avg_speed": 1446,
@@ -4771,7 +4771,7 @@
       "id": "2026-12-20-pickleball-01",
       "date": "2026-12-20",
       "sport": "pickleball",
-      "format": "Doubles round robin ended early after 9 of 10 matches; seeds 4 and 5 play in for the final semifinal berth.",
+      "format": "Doubles round robin and playoffs",
       "source": "Zach confirmed games 1–2 were scrimmages, including an intentional solo win by Jack. Fixed teams began with game 3.",
       "games": [
         {
@@ -5032,7 +5032,7 @@
           "counts_for_standings": false,
           "counts_for_individual_stats": true,
           "external_opponents": true,
-          "note": "Two unidentified opponents at the courts. Count Ian and Dylan in overall individual statistics only."
+          "note": "Against two players who were at the courts."
         },
         {
           "game": 12,
@@ -5075,7 +5075,7 @@
           "status": "skipped",
           "include_in_scoring": false,
           "counts_for_standings": false,
-          "note": "Round robin ended early at user request. No score or forfeit assigned."
+          "note": "The round robin ended early, so this one never happened."
         },
         {
           "game": 14,
@@ -5158,7 +5158,7 @@
           "status": "played",
           "include_in_scoring": true,
           "counts_for_standings": false,
-          "note": "Winner advances to semifinal against seed 1.",
+          "note": "Winner played the 1 seed in the semifinal.",
           "score_source": "user notes"
         },
         {
@@ -5741,9 +5741,9 @@
               "mvp": false,
               "demos": 1,
               "demos_taken": 1,
-              "boost_avg": 54.0,
+              "boost_avg": 54,
               "boost_stolen": 402,
-              "supersonic_s": 42.0,
+              "supersonic_s": 42,
               "avg_speed": 1493,
               "seconds": 342
             },
@@ -5773,7 +5773,7 @@
               "mvp": false,
               "demos": 0,
               "demos_taken": 1,
-              "boost_avg": 60.0,
+              "boost_avg": 60,
               "boost_stolen": 120,
               "supersonic_s": 37.8,
               "avg_speed": 1437,
@@ -5857,7 +5857,7 @@
               "demos_taken": 5,
               "boost_avg": 53.6,
               "boost_stolen": 446,
-              "supersonic_s": 24.0,
+              "supersonic_s": 24,
               "avg_speed": 1377,
               "seconds": 349
             },
@@ -5903,7 +5903,7 @@
               "mvp": false,
               "demos": 3,
               "demos_taken": 0,
-              "boost_avg": 49.0,
+              "boost_avg": 49,
               "boost_stolen": 712,
               "supersonic_s": 42.8,
               "avg_speed": 1383,
@@ -5985,9 +5985,9 @@
               "mvp": false,
               "demos": 2,
               "demos_taken": 1,
-              "boost_avg": 53.0,
+              "boost_avg": 53,
               "boost_stolen": 437,
-              "supersonic_s": 40.0,
+              "supersonic_s": 40,
               "avg_speed": 1215,
               "seconds": 691
             },
@@ -6245,7 +6245,7 @@
               "mvp": true,
               "demos": 0,
               "demos_taken": 0,
-              "boost_avg": 56.0,
+              "boost_avg": 56,
               "boost_stolen": 547,
               "supersonic_s": 37.9,
               "avg_speed": 1481,
@@ -6393,7 +6393,7 @@
               "demos_taken": 0,
               "boost_avg": 49.3,
               "boost_stolen": 401,
-              "supersonic_s": 30.0,
+              "supersonic_s": 30,
               "avg_speed": 1396,
               "seconds": 401
             },
@@ -6409,7 +6409,7 @@
               "demos_taken": 0,
               "boost_avg": 37.5,
               "boost_stolen": 168,
-              "supersonic_s": 5.0,
+              "supersonic_s": 5,
               "avg_speed": 1127,
               "seconds": 401
             },
@@ -6425,7 +6425,7 @@
               "demos_taken": 2,
               "boost_avg": 50.7,
               "boost_stolen": 155,
-              "supersonic_s": 39.0,
+              "supersonic_s": 39,
               "avg_speed": 1444,
               "seconds": 401
             },

@@ -76,7 +76,7 @@ for s in sessions:
         elif s.get("sport") == "basketball" and status == "played" and not g.get("history_only"):
             box = g.get("players") or {}
             for n in teams[0] + teams[1]:
-                if n not in box: warn(f"{where(g)}: no box score line for {n}")
+                if box and n not in box: warn(f"{where(g)}: no box score line for {n}")
             for n in box:
                 if n not in teams[0] + teams[1]: err(f"{where(g)}: box score has {n}, who isn't on either team")
             for i in (0, 1):

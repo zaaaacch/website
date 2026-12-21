@@ -34,6 +34,13 @@ def save(path, data):
     with open(path, 'w', encoding='utf-8') as f: json.dump(data, f, indent=2, ensure_ascii=False); f.write('\n')
 
 
+def tidy(x):
+    """51.0 -> 51, the way tools/add.js writes it, so the two never rewrite each other's lines."""
+    if isinstance(x, dict): return {k: tidy(v) for k, v in x.items()}
+    if isinstance(x, list): return [tidy(v) for v in x]
+    return int(x) if isinstance(x, float) and x.is_integer() else x
+
+
 def key():
     k = os.environ.get('BALLCHASING_API_KEY') or (open(KEYFILE).read().strip() if os.path.exists(KEYFILE) else '')
     if not k: sys.exit('No ballchasing key yet. Run:  python ballchasing_sync.py setkey')
@@ -154,6 +161,8 @@ def rebuild(k):
     names = load(PLAYERS, {})
     ups = load(UPLOADS, {})
     fixes = load(OVERRIDES, {})
+    log = load(GAMES, None)
+    logged = {g['ballchasing_id']: g for s in log['sessions'] for g in s['games'] if g.get('ballchasing_id')}
     games, unknown = [], set()
     files = [f for d in DEMOS for f in glob.glob(os.path.join(d, '*.replay'))]
     by_rid = defaultdict(set)
@@ -161,11 +170,15 @@ def rebuild(k):
     for rid in sorted(set(ups.values())):
         path = next((f for f in files if os.path.basename(f) in by_rid.get(rid, ())), None)
         g, u = to_game(fetch(rid, k), names, from_file(path) if path else None)
+        old = logged.get(rid)
+        if not path and old and not u and set(old['players']) == set(g['players']):
+            # the replay file is gone from this PC, so ballchasing's teams can't be checked: keep what was logged
+            g.update({f: old[f] for f in ('teams', 'score', 'winner') })
+            if old.get('note'): g['note'] = old['note']
         g.update({k2: v for k2, v in fixes.get(rid, {}).items() if k2 in ('played_at', 'title')})
         games.append(g); unknown.update(u)
     by_day = defaultdict(list)
     for g in games: by_day[night_of(g['played_at'])].append(g)
-    log = load(GAMES, None)
     log['sessions'] = [s for s in log['sessions'] if not (s.get('sport') == 'rocketleague' and s.get('source') == 'ballchasing')]
     for day, gs in sorted(by_day.items()):
         gs.sort(key=lambda g: g['played_at'] or '')
@@ -173,7 +186,7 @@ def rebuild(k):
         log['sessions'].append({'id': f'{day}-rocketleague-01', 'date': day, 'sport': 'rocketleague', 'source': 'ballchasing',
                                 'format': 'Private matches, mixed teams', 'games': gs})
     log['sessions'].sort(key=lambda s: s['date'])
-    save(GAMES, log)
+    save(GAMES, tidy(log))
     print(f'games.json: {len(games)} Rocket League games in {len(by_day)} session(s)')
     if unknown: print('Gamertags not in rl_players.json (shown as Unknown):', ', '.join(sorted(unknown)))
 
@@ -205,7 +218,7 @@ def main():
         print(f"  {'already on ballchasing' if dup else 'uploaded'}: {os.path.basename(f)} -> {rid}")
         time.sleep(2)
     rebuild(k)
-    print('Next: python ../check_games.py ../games.json, then commit and push.')
+    print('Next: node tools/update.js from the skibidi folder (or python check_games.py if Node is not installed), then commit and push.')
 
 
 if __name__ == '__main__':
