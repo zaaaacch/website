@@ -977,6 +977,12 @@ $view.addEventListener('change', (e) => {
   history.replaceState(null, '', `#rivals/${cur.a}/${cur.b}/${sp || 'all'}/${md || 'vs'}`); route();
   const again = document.querySelector(`select[data-rv="${s.dataset.rv}"]`); if (again) again.focus();
 });
+// "Show all" and "+N more" go away once opened, so keyboard focus moves to the first game or name they revealed
+$view.addEventListener('toggle', (e) => {
+  if (!e.target.open || !e.target.matches('details.allg, details.rmore')) return;
+  const first = e.target.querySelector('a');
+  if (first) first.focus({ preventScroll: true });
+}, true);
 $view.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('mfilters')) M.open = e.target.open; }, true);
 
 fetch('games.json', { cache: 'no-cache' }).then((r) => r.json()).then((log) => {
