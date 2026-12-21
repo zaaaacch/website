@@ -451,7 +451,8 @@ function viewGame(slug) {
     <section class="card" style="margin-top:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:baseline"><h2>Score flow</h2>
       <div class="legend"><span><i class="sw" style="background:var(--blue)"></i>Blue ahead</span><span><i class="sw" style="background:var(--orange)"></i>Orange ahead</span></div></div>
       <p class="mut" style="margin:6px 0 12px;font-size:15px">The lead after every shot, made or missed. Above the line, Blue is up; below it, Orange is. The shaded stretch is the biggest run.</p>
-      <svg id="flow" width="100%" height="300" role="img" aria-label="Score margin after each of ${a.ev.length} shots"></svg></section>
+      <div class="flowwrap"><svg id="flow" width="100%" height="300" tabindex="0" aria-label="Score margin after each of ${a.ev.length} shots. Use the arrow keys to step through baskets."></svg><div id="flowtip" class="flowtip" role="status" aria-live="polite" hidden></div></div>
+      <p class="mut flowhint">Hover over the chart, or tap and drag on a phone, to see each basket: who scored, what it was worth and the score after it.</p></section>
     <section class="card" style="margin-top:20px"><h2>Scoring runs</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Unanswered points, three or more in a row.</p>${runRows || '<p class="mut">No runs of 3+ points.</p>'}</section>`;
     requestAnimationFrame(() => drawFlow(a, bigRuns[0]));
   } else {
@@ -515,12 +516,52 @@ let flowObs = null;
 function drawFlow(a, run) {
   const svg = document.getElementById('flow');
   if (!svg) return;
+  const made = a.ev.map((e, k) => (e.made ? k : -1)).filter((k) => k >= 0);
+  const tip = document.getElementById('flowtip');
+  let geo = null, cur = -1;
+  const names = ['Blue', 'Orange'];
+  const show = (j) => {  // j = index into made[]
+    if (!geo || j < 0 || j >= made.length) return;
+    cur = j;
+    const k = made[j], e = a.ev[k], s = e.score_after, before = k ? a.ev[k - 1].score_after : [0, 0];
+    const t = e.team - 1, lead = s[0] - s[1], was = before[0] - before[1];
+    const px = geo.x(k + 1), py = geo.y(a.pts[k + 1].m);
+    const g = svg.querySelector('#fhov'); g.style.display = '';
+    svg.querySelector('#fhl').setAttribute('x1', px); svg.querySelector('#fhl').setAttribute('x2', px);
+    const c = svg.querySelector('#fhc'); c.setAttribute('cx', px); c.setAttribute('cy', py); c.setAttribute('fill', t ? '#E08A12' : '#2456E0');
+    let note = lead === 0 ? 'Tied it up' : (Math.sign(lead) !== Math.sign(was) ? `${names[lead > 0 ? 0 : 1]} takes the lead` : `${names[lead > 0 ? 0 : 1]} up ${Math.abs(lead)}`);
+    const val = e.value === 1 ? 'a 1' : `a ${e.value}`;
+    tip.innerHTML = `<div class="ft-who"><i class="sw" style="background:${t ? 'var(--orange)' : 'var(--blue)'}"></i><b>${esc(e.player)}</b> scored ${val}</div>
+      <div class="ft-score"><span style="color:#8FB0FF">Blue ${s[0]}</span> – <span style="color:#F2A33A">${s[1]} Orange</span></div>
+      <div class="ft-note">${note} · basket ${j + 1} of ${made.length} · shot ${k + 1}</div>`;
+    tip.hidden = false;
+    const wrapW = svg.clientWidth, tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(wrapW - tw, px - tw / 2)) + 'px';
+    tip.style.top = Math.max(0, py - tip.offsetHeight - 14) + 'px';
+    if (py - tip.offsetHeight - 14 < 0) tip.style.top = (py + 14) + 'px';
+  };
+  const hide = () => { cur = -1; tip.hidden = true; const g = svg.querySelector('#fhov'); if (g) g.style.display = 'none'; };
+  const pick = (ev) => {
+    if (!geo || !made.length) return;
+    const r = svg.getBoundingClientRect(), px = ev.clientX - r.left;
+    let best = 0, bd = Infinity;
+    made.forEach((k, j) => { const d = Math.abs(geo.x(k + 1) - px); if (d < bd) { bd = d; best = j; } });
+    show(best);
+  };
+  svg.onpointermove = pick; svg.onpointerdown = pick;
+  svg.onpointerleave = (ev) => { if (ev.pointerType === 'mouse') hide(); };
+  svg.onkeydown = (ev) => {
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); show(cur < 0 ? 0 : Math.max(0, Math.min(made.length - 1, cur + (ev.key === 'ArrowRight' ? 1 : -1)))); }
+    if (ev.key === 'Escape') hide();
+  };
+  svg.onblur = hide;
   const draw = () => {
     const W = svg.clientWidth || 600, H = 300, padL = 40, padR = 12, padT = 16, padB = 30;
     const maxM = Math.max(3, ...a.pts.map((p) => Math.abs(p.m)));
     const n = a.pts.length - 1 || 1;
     const x = (i) => padL + (W - padL - padR) * i / n;
     const y = (m) => padT + (H - padT - padB) * (maxM - m) / (2 * maxM);
+    geo = { x, y };
     let d = `M${x(0)},${y(0)}`;
     a.pts.slice(1).forEach((p) => { d += `H${x(p.i).toFixed(1)}V${y(p.m).toFixed(1)}`; });
     const area = `${d}H${x(n)}V${y(0)}H${x(0)}Z`;
@@ -535,10 +576,12 @@ function drawFlow(a, run) {
       ${ticks.map((m) => `<line x1="${padL}" x2="${W - padR}" y1="${y(m)}" y2="${y(m)}" stroke="currentColor" opacity="${m === 0 ? .5 : .1}"></line><text x="${padL - 8}" y="${y(m) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${m === 0 ? '0' : '+' + Math.abs(m)}</text>`).join('')}
       <path d="${area}" fill="#2456E0" opacity=".25" clip-path="url(#up)"></path><path d="${area}" fill="#F2A33A" opacity=".35" clip-path="url(#dn)"></path>
       <path d="${d}" fill="none" stroke="#2456E0" stroke-width="2.5" clip-path="url(#up)"></path><path d="${d}" fill="none" stroke="#E08A12" stroke-width="2.5" clip-path="url(#dn)"></path>
+      ${made.map((k) => `<circle cx="${x(k + 1).toFixed(1)}" cy="${y(a.pts[k + 1].m).toFixed(1)}" r="2.6" fill="${a.ev[k].team === 1 ? '#2456E0' : '#E08A12'}" opacity=".85"></circle>`).join('')}
+      <g id="fhov" style="display:none"><line id="fhl" y1="${padT}" y2="${H - padB}" stroke="currentColor" opacity=".35" stroke-dasharray="3 3"></line><circle id="fhc" r="6" stroke="var(--card)" stroke-width="2.5"></circle></g>
       <text x="${padL}" y="${H - 8}" font-size="12" fill="currentColor" opacity=".6">Shot 1</text><text x="${W - padR}" y="${H - 8}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">Shot ${n}</text>`;
   };
   if (flowObs) flowObs.disconnect();
-  flowObs = new ResizeObserver(draw);
+  flowObs = new ResizeObserver(() => { const keep = cur; draw(); if (keep >= 0) show(keep); else hide(); });
   flowObs.observe(svg);
 }
 

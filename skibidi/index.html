@@ -157,6 +157,11 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(max-width:600px){.mfilters summary{padding:14px 18px;flex-wrap:wrap;row-gap:2px}.msum-v{order:3;flex-basis:100%}.mbody{padding:14px 18px 18px}.mrow{flex-direction:column;align-items:stretch;gap:8px}.mlab{width:auto}
 .mp{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.mp::-webkit-scrollbar{display:none}.mp .pill{flex:0 0 auto;padding:0 14px}
 .mchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mchips::-webkit-scrollbar{display:none}.mchip{flex:0 0 auto}}
+.flowwrap{position:relative}
+#flow{display:block;touch-action:pan-y;cursor:crosshair;border-radius:12px}#flow:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.flowtip{position:absolute;pointer-events:none;background:#1B1D22;color:#ECEEE8;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 10px 30px -10px rgba(0,0,0,.55);white-space:nowrap;z-index:2}
+.flowtip .sw{margin-right:6px}.ft-score{font-weight:800;font-size:18px;margin-top:2px}.ft-note{font-size:12px;opacity:.75;margin-top:2px}
+.flowhint{font-size:13px;margin:10px 0 0}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -187,6 +192,6 @@ a.sport-link:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>
