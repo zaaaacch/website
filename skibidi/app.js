@@ -80,15 +80,10 @@ function viewBoards() {
       return `<tr><td><b>${i + 1}</b></td><th scope="row" style="font-weight:400">${who}</th><td class="num rtc">${(() => { const x = rating(boardSport, r.p.name); return x ? `<span class="rt"><b>${Math.round(x.now)}</b>${delta(x.lastSessionDelta, x.now)}</span>${spark(x.history)}` : '—'; })()}</td><td class="num"><b>${S.ppg(s).toFixed(1)}</b></td><td class="num">${s.fga ? Math.round(100 * s.fgm / s.fga) + '%' : '—'}</td><td class="num hide-sm">${s.oneM}/${s.oneA}</td><td class="num hide-sm">${s.twoM}/${s.twoA}</td><td class="num">${rec(s)}</td></tr>`;
     };
     const rows = list.map((r, i) => rowOf(r, i).replace(/<\/tr>$/, `<td class="hide-sm">${formDots(I.streaks[r.p.name][boardSport].form)}</td></tr>`)).join('');
-    const note = boardSport === 'rocketleague'
-      ? 'Ranked by average in-game score. Every private match counts, uneven teams included. Demos = total demolitions. Click any game for its full scoreboard. Stats from the replays on ballchasing.com.'
-      : boardSport === 'pickleball'
-      ? 'Every game played: round robin, playoffs and scrimmages. Forfeits don\'t count.'
-      : 'Ranked by points per game. FG % and 1s/2s come from the shot logs (games 2–4 on Dec 15).';
-    const ratingNote = ' <b>Rating</b> moves after every game (everyone starts at 1000; beating a stronger team earns more). The arrow is the change over their last session.';
+    const note = boardSport === 'rocketleague' ? 'Ranked by average score.' : boardSport === 'pickleball' ? 'Ranked by win %.' : 'Ranked by points per game.';
     body = `<div class="grid3">${podium}</div>
-    <div class="row${boardSport === 'rocketleague' ? ' stack' : ''}"><section class="card main-col"><h2>${SPORT_NAMES[boardSport]} standings</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${note}${ratingNote}</p>
-    <div class="scroll${boardSport === 'rocketleague' ? ' wide ranked' : ''}"><table><thead><tr>${head.replace('<th scope="col">Player</th>', '$&<th scope="col" class="num">Rating</th>')}<th scope="col" class="hide-sm">Form</th></tr></thead><tbody>${rows}</tbody></table></div>${boardSport === 'rocketleague' ? '<p class="swipe">Swipe the table for shots, MVPs and demos →</p>' : ''}</section>
+    <div class="row${boardSport === 'rocketleague' ? ' stack' : ''}"><section class="card main-col"><h2>${SPORT_NAMES[boardSport]} standings</h2><p class="mut" style="margin:6px 0 8px;font-size:15px">${note}</p>
+    <div class="scroll${boardSport === 'rocketleague' ? ' wide ranked' : ''}"><table><thead><tr>${head.replace('<th scope="col">Player</th>', '$&<th scope="col" class="num" title="Starts at 1000 and moves after every game. Beating a stronger team earns more. The arrow is the change over their last session.">Rating</th>')}<th scope="col" class="hide-sm">Form</th></tr></thead><tbody>${rows}</tbody></table></div>${boardSport === 'rocketleague' ? '<p class="swipe">Swipe the table for shots, MVPs and demos →</p>' : ''}</section>
     <aside class="side-col">${boardSport === 'pickleball' ? sideChamps() + sidePickle() : sideRecent(boardSport)}</aside></div>`;
   }
   return `<section class="fade"><div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between">
