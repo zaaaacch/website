@@ -318,7 +318,7 @@ function viewRLGame(g) {
   const names = ['Blue', 'Orange'], w = g.winner - 1, box = g.box || {};
   const deep = Object.values(box).some((b) => typeof b.boost_avg === 'number');
   const mvp = Object.entries(box).find(([, b]) => b.mvp);
-  const mins = g.raw.duration_s ? `${Math.floor(g.raw.duration_s / 60)}:${String(g.raw.duration_s % 60).padStart(2, '0')}` : '';
+  const len = g.raw.clock_s || g.raw.duration_s, mins = len ? `${Math.floor(len / 60)}:${String(len % 60).padStart(2, '0')}` : '';
   const head = `<a class="back" href="#matches">← All matches</a>
     <div class="hero"><div><p class="kick mut">Rocket League · ${S.fmtDate(g.date)} · game ${g.num}${g.raw.overtime ? ' · overtime' : ''}${g.raw.map ? ' · ' + esc(g.raw.map) : ''}</p>
       ${g.raw.title ? `<p class="kick" style="margin:4px 0 0;font-weight:700">“${esc(g.raw.title)}”</p>` : ''}<h1 style="font-size:clamp(44px,7vw,80px)">${names[w]} wins ${g.score[w]}–${g.score[1 - w]}</h1></div>
@@ -343,7 +343,7 @@ function viewRLGame(g) {
   const others = D.games.filter((x) => x.session === g.session && x !== g && x.winner)
     .map((x) => `<a class="chip c-muted" href="#${gameSlug(x)}" style="text-decoration:none;min-height:44px">Game ${x.num} · ${x.score[0]}–${x.score[1]}</a>`).join(' ');
   return `<section class="fade">${head}${tiles}<div class="row">${tables}</div>${link}
-    <p class="mut" style="font-size:14px;margin-top:16px">G goals · A assists · Sv saves · Sh shots${deep ? ' · Boost = average boost held' : ''}</p>
+    ${g.raw.note ? `<p class="mut" style="font-size:14px;margin-top:16px">Final score ${g.score[0]}–${g.score[1]} is from the replay file: someone switched teams mid-game, so player goals on each side don't add up to it.</p>` : ''}<p class="mut" style="font-size:14px;margin-top:16px">G goals · A assists · Sv saves · Sh shots${deep ? ' · Boost = average boost held' : ''}</p>
     ${others ? `<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="mut">Same night:</span> ${others}</div>` : ''}</section>`;
 }
 

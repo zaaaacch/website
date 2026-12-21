@@ -77,7 +77,33 @@ def fetch(rid, k):
     raise RuntimeError(f'replay {rid} still processing; run the script again in a minute')
 
 
-def to_game(d, names):
+def file_score(path):
+    """Final team scores straight from the replay file. Ballchasing re-sums goals by each player's
+    last team, which is wrong when someone switches sides mid-game."""
+    import struct
+    try:
+        b = open(path, 'rb').read()
+        o = 16 + (4 if struct.unpack_from('<II', b, 8)[0] >= 868 and struct.unpack_from('<I', b, 12)[0] >= 18 else 0)
+        def s():
+            nonlocal o
+            n = struct.unpack_from('<i', b, o)[0]; o += 4
+            if n < 0: v = b[o:o - 2 * n].decode('utf-16-le').rstrip('\0'); o += -2 * n
+            else: v = b[o:o + n].decode('latin-1').rstrip('\0'); o += n
+            return v
+        s()  # TAGame.Replay_Soccar_TA
+        score = [0, 0]
+        while True:
+            name = s()
+            if name == 'None': return score
+            typ = s(); size = struct.unpack_from('<I', b, o)[0]; o += 8
+            if name in ('Team0Score', 'Team1Score'): score[int(name[4])] = struct.unpack_from('<i', b, o)[0]
+            if name == 'PlayerStats': return score
+            o += 1 if typ == 'BoolProperty' else size
+    except Exception:
+        return None
+
+
+def to_game(d, names, real=None):
     lookup = {k.lower(): v for k, v in names.items() if not k.startswith('_')}
     unknown = {}
     def who(p):
@@ -103,10 +129,14 @@ def to_game(d, names):
                       'supersonic_s': round(m.get('time_supersonic_speed', 0), 1), 'avg_speed': m.get('avg_speed', 0), 'seconds': round(secs)}
             teams[i].append(n)
     for v in box.values(): v.pop('_team')
+    if real and real != goals:
+        note = f'score from the replay file ({real[0]}-{real[1]}); ballchasing showed {goals[0]}-{goals[1]} because a player switched teams'
+        goals = real
+    else: note = None
     return {
-        'teams': teams, 'score': goals, 'winner': 1 if goals[0] > goals[1] else 2,
+        'teams': teams, 'score': goals, **({'note': note} if note else {}), 'winner': 1 if goals[0] > goals[1] else 2,
         'status': 'played', 'include_in_scoring': True, 'stage': '',
-        'overtime': bool(d.get('overtime')), 'overtime_s': d.get('overtime_seconds'), 'duration_s': d.get('duration'), 'map': d.get('map_name'),
+        'overtime': bool(d.get('overtime')), 'overtime_s': d.get('overtime_seconds'), 'clock_s': 300 + (d.get('overtime_seconds') or 0), 'duration_s': d.get('duration'), 'map': d.get('map_name'),
         'ballchasing_id': d['id'], 'link': f"https://ballchasing.com/replay/{d['id']}", 'played_at': d.get('date'),
         'players': box, 'score_source': 'ballchasing.com'
     }, sorted(unknown)
@@ -130,8 +160,12 @@ def rebuild(k):
     ups = load(UPLOADS, {})
     fixes = load(OVERRIDES, {})
     games, unknown = [], set()
+    files = [f for d in DEMOS for f in glob.glob(os.path.join(d, '*.replay'))]
+    by_rid = defaultdict(set)
+    for fn, r in ups.items(): by_rid[r].add(fn)
     for rid in sorted(set(ups.values())):
-        g, u = to_game(fetch(rid, k), names)
+        path = next((f for f in files if os.path.basename(f) in by_rid.get(rid, ())), None)
+        g, u = to_game(fetch(rid, k), names, file_score(path) if path else None)
         g.update({k2: v for k2, v in fixes.get(rid, {}).items() if k2 in ('played_at', 'title')})
         games.append(g); unknown.update(u)
     by_day = defaultdict(list)
