@@ -276,7 +276,15 @@
 
   function build(D) {
     const rt = ratings(D), st = streaks(D);
-    return { ratings: rt, streaks: st, records: records(D, rt, st), awards: awards(D, rt), recap: (s) => recap(D, rt, s), onThisDay: () => onThisDay(D) };
+    const recs = records(D, rt, st);
+    // game id -> [{ sport, label, text, who }] for every record set in that game
+    const byGame = new Map();
+    Object.values(recs).forEach((list) => list.forEach((r) => r.holders.forEach((hd) => {
+      if (!hd.g) return;
+      if (!byGame.has(hd.g.id)) byGame.set(hd.g.id, []);
+      byGame.get(hd.g.id).push({ label: r.label, text: r.text, who: hd.name ? [hd.name] : hd.team, tied: r.holders.length > 1 });
+    })));
+    return { ratings: rt, streaks: st, records: recs, recordsIn: (g) => byGame.get(g.id) || [], awards: awards(D, rt), recap: (s) => recap(D, rt, s), onThisDay: () => onThisDay(D) };
   }
 
   const api = { build, START };

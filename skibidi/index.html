@@ -187,6 +187,8 @@ td .form{color:var(--link)}
 .rstats{grid-template-columns:repeat(3,1fr)}.rstats div:nth-child(n+4){grid-column:span 1}.rstats b{font-size:20px}.spark{display:none}
 nav.main{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%}nav.main a{padding:10px 2px;justify-content:center;font-size:15px;white-space:nowrap}nav.main .lg{display:none}}
 @media(min-width:601px){nav.main .sh{display:none}}
+.rbadge{display:inline-flex;align-items:center;background:var(--gold);color:#1B1D22;font-weight:800;font-size:12px;letter-spacing:.02em;border-radius:999px;padding:3px 10px;margin:0 2px;text-decoration:none}
+.recbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.rbadge.big{font-size:14px;font-weight:600;padding:9px 14px;min-height:40px}.rbadge.big:hover{color:#1B1D22;filter:brightness(1.05)}.rb-l{font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.06em;margin-right:6px}
 .swipe{display:none}
 @media(max-width:600px){
 .wide{margin:0 -20px;padding:0 20px 0 0;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
@@ -218,7 +220,7 @@ nav.main{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;width:100%}nav
 <footer><span id="updated"></span><span>Missing a game or got a score wrong? Tell Zach and it'll be fixed.</span></footer>
 </div>
 <script src="stats.js?v=5"></script>
-<script src="insights.js?v=1"></script>
-<script src="app.js?v=31"></script>
+<script src="insights.js?v=2"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
