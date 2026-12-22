@@ -68,7 +68,8 @@ Same session/game shape with sport "rocketleague"; score = goals. The leaderboar
 1. Play private matches. Rocket League saves replays to Documents\My Games\Rocket League\TAGame\DemosEpic (or Demos).
 2. `python tools/ballchasing_sync.py` uploads new replays to ballchasing.com (unlisted), pulls each player's stats and rebuilds the Rocket League sessions in games.json. Games played before 6am Eastern count toward the previous night. Each run rebuilds every session marked `"source": "ballchasing"`, so a game with no replay has to go in its own session without that `source`.
 3. New gamertag? Add it to tools/rl_players.json (gamertag -> name) and run the script again; it rebuilds from the local cache without re-uploading.
-4. `node tools/update.js`, then commit games.json, tools/rl_players.json and tools/ballchasing_uploads.json and push.
+   - Replays saved late, from match history, carry UTC time instead of Eastern, so they sort into the wrong place. Set `played_at` for them in tools/rl_overrides.json, on the same clock as the other games that night, and run the script again. Matches abandoned at 0-0 are skipped.
+4. `node tools/update.js`, then commit games.json, tools/rl_players.json, tools/rl_overrides.json and tools/ballchasing_uploads.json and push.
 
 The key lives in %USERPROFILE%\.ballchasing_key (set it with `python tools/ballchasing_sync.py setkey`). Never commit it. tools/cache/ is gitignored.
 

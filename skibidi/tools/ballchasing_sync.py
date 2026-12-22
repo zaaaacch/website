@@ -203,7 +203,11 @@ def main():
     ups = load(UPLOADS, {})
     files = sorted(f for d in DEMOS for f in glob.glob(os.path.join(d, '*.replay')))
     new = [f for f in files if os.path.basename(f) not in ups]
+    # a match that was quit before anyone scored has no result (overtime means a finished game can't end 0-0)
+    empty = [f for f in new if (from_file(f) or {}).get('score') == [0, 0]]
+    new = [f for f in new if f not in empty]
     print(f'{len(files)} replays on this PC, {len(new)} not uploaded yet')
+    for f in empty: print('  skipping, abandoned at 0-0:', os.path.basename(f))
     if dry:
         for f in new: print('  would upload', os.path.basename(f))
         return
