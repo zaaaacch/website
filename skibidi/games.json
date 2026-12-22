@@ -6466,6 +6466,1397 @@
           "game": 9
         }
       ]
+    },
+    {
+      "id": "2026-12-21-basketball-01",
+      "date": "2026-12-21",
+      "sport": "basketball",
+      "format": "4v4 basketball, 1s and 2s",
+      "teams": [
+        [
+          "Ian",
+          "Jack",
+          "Campbell",
+          "Ryker"
+        ],
+        [
+          "Dylan",
+          "Clay",
+          "Cooper",
+          "Steven"
+        ]
+      ],
+      "games": [
+        {
+          "game": 1,
+          "score": [
+            12,
+            1
+          ],
+          "winner": 1,
+          "source": "Hoops scorebook shot log",
+          "players": {
+            "Ian": {
+              "points": 5,
+              "fgm": 3,
+              "fga": 4,
+              "one_made": 1,
+              "one_attempted": 1,
+              "two_made": 2,
+              "two_attempted": 3
+            },
+            "Jack": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 2,
+              "one_made": 0,
+              "one_attempted": 1,
+              "two_made": 0,
+              "two_attempted": 1
+            },
+            "Campbell": {
+              "points": 7,
+              "fgm": 5,
+              "fga": 6,
+              "one_made": 3,
+              "one_attempted": 3,
+              "two_made": 2,
+              "two_attempted": 3
+            },
+            "Ryker": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 3,
+              "one_made": 0,
+              "one_attempted": 2,
+              "two_made": 0,
+              "two_attempted": 1
+            },
+            "Dylan": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 2,
+              "one_made": 0,
+              "one_attempted": 1,
+              "two_made": 0,
+              "two_attempted": 1
+            },
+            "Clay": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 0,
+              "one_made": 0,
+              "one_attempted": 0,
+              "two_made": 0,
+              "two_attempted": 0
+            },
+            "Cooper": {
+              "points": 1,
+              "fgm": 1,
+              "fga": 4,
+              "one_made": 1,
+              "one_attempted": 2,
+              "two_made": 0,
+              "two_attempted": 2
+            },
+            "Steven": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 0,
+              "one_made": 0,
+              "one_attempted": 0,
+              "two_made": 0,
+              "two_attempted": 0
+            }
+          },
+          "events": [
+            {
+              "shot": 1,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 2,
+              "player": "Ryker",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 3,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                2,
+                0
+              ]
+            },
+            {
+              "shot": 4,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                2,
+                1
+              ]
+            },
+            {
+              "shot": 5,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                2,
+                1
+              ]
+            },
+            {
+              "shot": 6,
+              "player": "Jack",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                2,
+                1
+              ]
+            },
+            {
+              "shot": 7,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                3,
+                1
+              ]
+            },
+            {
+              "shot": 8,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                5,
+                1
+              ]
+            },
+            {
+              "shot": 9,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                5,
+                1
+              ]
+            },
+            {
+              "shot": 10,
+              "player": "Dylan",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                1
+              ]
+            },
+            {
+              "shot": 11,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                6,
+                1
+              ]
+            },
+            {
+              "shot": 12,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                8,
+                1
+              ]
+            },
+            {
+              "shot": 13,
+              "player": "Ryker",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                1
+              ]
+            },
+            {
+              "shot": 14,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                1
+              ]
+            },
+            {
+              "shot": 15,
+              "player": "Jack",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                1
+              ]
+            },
+            {
+              "shot": 16,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                1
+              ]
+            },
+            {
+              "shot": 17,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                9,
+                1
+              ]
+            },
+            {
+              "shot": 18,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                10,
+                1
+              ]
+            },
+            {
+              "shot": 19,
+              "player": "Ryker",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                10,
+                1
+              ]
+            },
+            {
+              "shot": 20,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                10,
+                1
+              ]
+            },
+            {
+              "shot": 21,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                12,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "game": 2,
+          "score": [
+            13,
+            12
+          ],
+          "winner": 1,
+          "source": "Hoops scorebook shot log",
+          "players": {
+            "Ian": {
+              "points": 6,
+              "fgm": 5,
+              "fga": 18,
+              "one_made": 4,
+              "one_attempted": 10,
+              "two_made": 1,
+              "two_attempted": 8
+            },
+            "Jack": {
+              "points": 1,
+              "fgm": 1,
+              "fga": 3,
+              "one_made": 1,
+              "one_attempted": 2,
+              "two_made": 0,
+              "two_attempted": 1
+            },
+            "Campbell": {
+              "points": 5,
+              "fgm": 5,
+              "fga": 25,
+              "one_made": 5,
+              "one_attempted": 19,
+              "two_made": 0,
+              "two_attempted": 6
+            },
+            "Ryker": {
+              "points": 1,
+              "fgm": 1,
+              "fga": 8,
+              "one_made": 1,
+              "one_attempted": 4,
+              "two_made": 0,
+              "two_attempted": 4
+            },
+            "Dylan": {
+              "points": 9,
+              "fgm": 6,
+              "fga": 12,
+              "one_made": 3,
+              "one_attempted": 5,
+              "two_made": 3,
+              "two_attempted": 7
+            },
+            "Clay": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 3,
+              "one_made": 0,
+              "one_attempted": 3,
+              "two_made": 0,
+              "two_attempted": 0
+            },
+            "Cooper": {
+              "points": 3,
+              "fgm": 2,
+              "fga": 13,
+              "one_made": 1,
+              "one_attempted": 7,
+              "two_made": 1,
+              "two_attempted": 6
+            },
+            "Steven": {
+              "points": 0,
+              "fgm": 0,
+              "fga": 6,
+              "one_made": 0,
+              "one_attempted": 3,
+              "two_made": 0,
+              "two_attempted": 3
+            }
+          },
+          "events": [
+            {
+              "shot": 1,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 2,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 3,
+              "player": "Ryker",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 4,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 5,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 6,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 7,
+              "player": "Steven",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                0,
+                0
+              ]
+            },
+            {
+              "shot": 8,
+              "player": "Jack",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                1,
+                0
+              ]
+            },
+            {
+              "shot": 9,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                1,
+                0
+              ]
+            },
+            {
+              "shot": 10,
+              "player": "Ryker",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                2,
+                0
+              ]
+            },
+            {
+              "shot": 11,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                2,
+                0
+              ]
+            },
+            {
+              "shot": 12,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                2,
+                0
+              ]
+            },
+            {
+              "shot": 13,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                2,
+                0
+              ]
+            },
+            {
+              "shot": 14,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                2,
+                0
+              ]
+            },
+            {
+              "shot": 15,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 16,
+              "player": "Jack",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 17,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 18,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 19,
+              "player": "Clay",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 20,
+              "player": "Ryker",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 21,
+              "player": "Steven",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 22,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 23,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                3,
+                0
+              ]
+            },
+            {
+              "shot": 24,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                4,
+                0
+              ]
+            },
+            {
+              "shot": 25,
+              "player": "Ryker",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                4,
+                0
+              ]
+            },
+            {
+              "shot": 26,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                4,
+                0
+              ]
+            },
+            {
+              "shot": 27,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                4,
+                0
+              ]
+            },
+            {
+              "shot": 28,
+              "player": "Dylan",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                4,
+                0
+              ]
+            },
+            {
+              "shot": 29,
+              "player": "Jack",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                4,
+                0
+              ]
+            },
+            {
+              "shot": 30,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                5,
+                0
+              ]
+            },
+            {
+              "shot": 31,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                5,
+                0
+              ]
+            },
+            {
+              "shot": 32,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                5,
+                2
+              ]
+            },
+            {
+              "shot": 33,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                5,
+                4
+              ]
+            },
+            {
+              "shot": 34,
+              "player": "Clay",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                4
+              ]
+            },
+            {
+              "shot": 35,
+              "player": "Steven",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                4
+              ]
+            },
+            {
+              "shot": 36,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                4
+              ]
+            },
+            {
+              "shot": 37,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                5,
+                4
+              ]
+            },
+            {
+              "shot": 38,
+              "player": "Ryker",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                4
+              ]
+            },
+            {
+              "shot": 39,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                5,
+                6
+              ]
+            },
+            {
+              "shot": 40,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                6
+              ]
+            },
+            {
+              "shot": 41,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                5,
+                6
+              ]
+            },
+            {
+              "shot": 42,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                5,
+                6
+              ]
+            },
+            {
+              "shot": 43,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                6,
+                6
+              ]
+            },
+            {
+              "shot": 44,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                6,
+                6
+              ]
+            },
+            {
+              "shot": 45,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                6,
+                6
+              ]
+            },
+            {
+              "shot": 46,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                6,
+                6
+              ]
+            },
+            {
+              "shot": 47,
+              "player": "Dylan",
+              "team": 2,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                6,
+                7
+              ]
+            },
+            {
+              "shot": 48,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                6,
+                7
+              ]
+            },
+            {
+              "shot": 49,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                6,
+                7
+              ]
+            },
+            {
+              "shot": 50,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 51,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 52,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 53,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 54,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 55,
+              "player": "Clay",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 56,
+              "player": "Ryker",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 57,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 58,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 59,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 60,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                7,
+                7
+              ]
+            },
+            {
+              "shot": 61,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                8,
+                7
+              ]
+            },
+            {
+              "shot": 62,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 63,
+              "player": "Steven",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 64,
+              "player": "Steven",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 65,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 66,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 67,
+              "player": "Dylan",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 68,
+              "player": "Ryker",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 69,
+              "player": "Cooper",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 70,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 71,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                9
+              ]
+            },
+            {
+              "shot": 72,
+              "player": "Dylan",
+              "team": 2,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                8,
+                10
+              ]
+            },
+            {
+              "shot": 73,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                10
+              ]
+            },
+            {
+              "shot": 74,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                8,
+                10
+              ]
+            },
+            {
+              "shot": 75,
+              "player": "Dylan",
+              "team": 2,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                8,
+                11
+              ]
+            },
+            {
+              "shot": 76,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                8,
+                11
+              ]
+            },
+            {
+              "shot": 77,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                9,
+                11
+              ]
+            },
+            {
+              "shot": 78,
+              "player": "Campbell",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                9,
+                11
+              ]
+            },
+            {
+              "shot": 79,
+              "player": "Steven",
+              "team": 2,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                9,
+                11
+              ]
+            },
+            {
+              "shot": 80,
+              "player": "Campbell",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                9,
+                11
+              ]
+            },
+            {
+              "shot": 81,
+              "player": "Cooper",
+              "team": 2,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                9,
+                12
+              ]
+            },
+            {
+              "shot": 82,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                9,
+                12
+              ]
+            },
+            {
+              "shot": 83,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": true,
+              "score_after": [
+                11,
+                12
+              ]
+            },
+            {
+              "shot": 84,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                12,
+                12
+              ]
+            },
+            {
+              "shot": 85,
+              "player": "Ian",
+              "team": 1,
+              "value": 2,
+              "made": false,
+              "score_after": [
+                12,
+                12
+              ]
+            },
+            {
+              "shot": 86,
+              "player": "Dylan",
+              "team": 2,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                12,
+                12
+              ]
+            },
+            {
+              "shot": 87,
+              "player": "Ryker",
+              "team": 1,
+              "value": 1,
+              "made": false,
+              "score_after": [
+                12,
+                12
+              ]
+            },
+            {
+              "shot": 88,
+              "player": "Ian",
+              "team": 1,
+              "value": 1,
+              "made": true,
+              "score_after": [
+                13,
+                12
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
