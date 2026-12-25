@@ -82,6 +82,8 @@ Fantasy is the fourth sport on the site: a tab on Standings, a filter on Matches
 
 **From a league export:** `python tools/build_fantasy.py EXPORT_FOLDER MANAGERS_FILE` rewrites the data files, then run `node tools/update.js`. The managers file says who is who. It has full names in it, so it lives in the Skibidi Stats project files (`fantasy/managers.json`), never in this repo.
 
+**2026 comes from ESPN:** the league is private, so it is read through zach's signed-in Chrome. The reader, the converter and the export they feed are in the project files under `fantasy/espn-2026/`. Add the new week's matchups and rounds to `matchups.csv`, run the converter, then `build_fantasy.py` as above. A week added by hand below has no lineups, and the next build overwrites it.
+
 **A week by hand:** add one line per matchup to `games` in fantasy.json:
 `{"season":2026,"week":16,"round":"Semifinal","teams":["Ryker","Clay"],"score":[120.5,101.32]}`
 - `round`: Regular season | First round | Semifinal | Championship | 3rd place game | Consolation | Placement game. The Championship game crowns the champion by itself.
