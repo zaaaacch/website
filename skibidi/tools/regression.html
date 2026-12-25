@@ -22,6 +22,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
 <iframe id="site" title="Site under test"></iframe>
 <script src="../stats.js"></script>
 <script src="../insights.js"></script>
+<script src="../fantasy.js"></script>
 <script>
 (async () => {
   const out = document.getElementById('out');
@@ -37,6 +38,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
 
   const log = await fetch('../games.json', { cache: 'no-cache' }).then((r) => r.json());
   const D = Stats.build(log), I = Insights.build(D);
+  const flog = await fetch('../fantasy.json', { cache: 'no-cache' }).then((r) => r.json()), F = Fantasy.build(flog);
 
   /* ---------- rules that must hold for any data ---------- */
   group('Invariants (hold for every future game too)');
@@ -152,6 +154,40 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   test('History-only games change no record, stat or rating', hist.every((g) => !g.counted) && JSON.stringify([sum(D), rate(I), I.awards]) === JSON.stringify([sum(noHist), rate(Insights.build(noHist)), Insights.build(noHist).awards]));
   Stats.build(log); // guests and the year rule follow the last log built
 
+  /* ---------- fantasy football ---------- */
+  group('Fantasy football');
+  const near = (a, b, by = 0.011) => Math.abs(a - b) <= by;
+  test('Everyone named in fantasy.json has a player page or is a numbered guest', flog.games.flatMap((g) => g.teams).every((n) => Fantasy.isGuest(n) || D.players[n]));
+  test('Guests get no board spot, record, award or team name', F.board.every((b) => !Fantasy.isGuest(b.name)) && F.records.every((r) => r.holders.every((x) => !Fantasy.isGuest(x.name))) && F.awards.every((a) => !a.names.some(Fantasy.isGuest)) && flog.seasons.every((s) => s.teams.every((t) => !Fantasy.isGuest(t.manager) || (!t.team && !t.also))));
+  test('Nobody plays twice in a week', new Set(F.games.flatMap((g) => g.teams.map((t) => `${g.season}/${g.week}/${t[0]}`))).size === F.games.length * 2);
+  const fbad = [];
+  F.seasons.forEach((s) => {
+    const sum = (k) => s.teams.reduce((x, t) => x + t[k], 0);
+    if (sum('w') !== sum('l')) fbad.push(`${s.season}: ${sum('w')} wins, ${sum('l')} losses`);
+    if (!near(sum('luck'), 0)) fbad.push(`${s.season}: luck adds up to ${sum('luck')}`);
+    // the league's totals include small stat corrections, never more than a few points
+    s.teams.forEach((t) => { const n = F.results[t.manager].filter((r) => r.g.session === s && !r.g.post).reduce((x, r) => x + r.mine, 0); if (!near(n, t.points_for, 3)) fbad.push(`${s.season} ${t.manager}: weeks add to ${n.toFixed(2)}, season says ${t.points_for}`); });
+    if (s.done && s.teams.some((t) => t.finish) && (s.teams.find((t) => t.finish === 1).manager !== s.champion || s.teams.find((t) => t.finish === 2).manager !== s.runnerUp)) fbad.push(`${s.season}: the final and the final places disagree`);
+  });
+  test('Season records, points, luck and champions agree with the matchups', !fbad.length, fbad.join('\n'));
+  const ratingsAll = Object.values(F.ratings.R);
+  test('Fantasy ratings hand points back and forth, so they average 1000', near(ratingsAll.reduce((x, p) => x + p.now, 0) / ratingsAll.length, 1000, 0.001));
+  const frv = [];
+  F.crew.forEach((a) => F.crew.forEach((b) => { if (a === b) return; const x = F.rivalry(a, b), y = F.rivalry(b, a); if (x.w !== y.l || x.l !== y.w) frv.push(`${a} vs ${b}`); }));
+  test('Fantasy rivalries match both ways', !frv.length, frv.join('\n'));
+  const lbad = [];
+  await Promise.all(F.seasons.filter((s) => s.lineups).map(async (s) => {
+    const f = await fetch(`../fantasy/${s.season}.json`).then((r) => r.json());
+    s.games.filter((g) => g.best).forEach((g) => g.teams.forEach(([n], i) => {
+      const rows = (f.weeks[g.week] || {})[n];
+      if (!rows) { lbad.push(`${g.id}: no lineup for ${n}`); return; }
+      const on = rows.filter((p) => p[3] !== 'BN'), total = on.reduce((x, p) => x + (p[4] || 0), 0);
+      if (!near(total, g.score[i])) lbad.push(`${g.id}: ${n}'s starters add to ${total.toFixed(2)}, not ${g.score[i]}`);
+      if (Math.max(...on.map((p) => p[4] || 0)) !== g.best[i][2]) lbad.push(`${g.id}: ${n}'s best player`);
+    }));
+  }));
+  test('Every lineup adds up to its score', !lbad.length, lbad.join('\n'));
+
   // the ordering players see: the first game in each "Latest games" box is the newest one logged
   /* ---------- every page renders ---------- */
   group('Every page renders (in the frame below, phone width)');
@@ -177,6 +213,11 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
       [...new Set(p.results.filter((x) => x.g.sport === k).map((x) => x.g.session.id))].forEach((s) => hashes.push(`player-${p.slug}/${k}/${s.toLowerCase().replace(/[^a-z0-9-]/g, '-')}`));
     });
   });
+  F.seasons.forEach((s) => hashes.push(s.id, `${s.id}/w${s.weeks[0]}`));
+  F.games.forEach((g) => hashes.push(g.id));
+  F.crew.forEach((n) => { const sl = D.players[n].slug; hashes.push(`player-${sl}/fantasy`); F.totals(n).seasons.forEach((x) => hashes.push(`player-${sl}/fantasy/${x.s.season}`)); });
+  F.crew.forEach((a, i) => F.crew.slice(i + 1).forEach((b) => hashes.push(`rivals/${D.players[a].slug}/${D.players[b].slug}/fantasy/vs`)));
+  hashes.push('leaderboards/fantasy', 'records/fantasy');
   const broken = [];
   for (const h of hashes) {
     errs.length = 0; w.location.hash = h;
@@ -188,14 +229,14 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   test(`All ${hashes.length} pages render without errors, blank values or sideways overflow`, !broken.length, broken.join('\n'));
   // every in-page link goes somewhere real
   const dead = new Set();
-  for (const h of ['matches', 'records/pickleball', 'records/basketball', 'records/rocketleague', 'players']) {
+  for (const h of ['matches', 'records/pickleball', 'records/basketball', 'records/rocketleague', 'players', 'leaderboards/fantasy', 'records/fantasy', ...F.seasons.map((s) => s.id), ...F.crew.map((n) => `player-${D.players[n].slug}/fantasy`)]) {
     w.location.hash = h; await new Promise((ok) => setTimeout(ok, 40));
     w.document.querySelectorAll('main a[href^="#"]').forEach((a) => {
       const t = a.getAttribute('href').slice(1);
       if (!hashes.includes(t) && !/^records\/[a-z]+\/[a-z0-9-]+$/.test(t) && !/^rivals\//.test(t)) dead.add(`${h} -> #${t}`);
     });
   }
-  test('Links on Matches, Records and Players all lead to real pages', !dead.size, [...dead].join('\n'));
+  test('Links on Matches, Records, Players and the fantasy pages all lead to real pages', !dead.size, [...dead].join('\n'));
 
   /* ---------- every game in the log shows up in every list ---------- */
   group('Every logged game shows up everywhere');
@@ -223,6 +264,20 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   for (const p of Object.values(D.players)) for (const k of Object.keys(p.sports)) {
     w.location.hash = `player-${p.slug}/${k}`; await wait();
     p.results.filter((x) => x.g.sport === k).forEach((x) => { if (!has(x.g, main())) missing.push(`${p.name}'s ${k} page: ${x.g.id}`); });
+  }
+  // fantasy: every matchup is on the Matches list, and on both managers' pages
+  w.location.hash = 'matches'; await wait();
+  main().querySelector('[data-msport="fantasy"]').click(); await wait();
+  main().querySelector('[data-mseason="all"]').click(); await wait();
+  main().querySelector('[data-mall]').click(); await wait();
+  F.games.forEach((g) => { if (!main().querySelector(`a[href="#${g.id}"]`)) missing.push(`Matches, fantasy: ${g.id}`); });
+  main().querySelector('[data-mclear]').click(); await wait();
+  for (const n of F.crew) {
+    w.location.hash = `player-${D.players[n].slug}/fantasy`; await wait();
+    F.results[n].forEach((r) => { if (!main().querySelector(`a[href="#${r.g.id}"]`)) missing.push(`${n}'s fantasy page: ${r.g.id}`); });
+    w.location.hash = `player-${D.players[n].slug}`; await wait();
+    const shown = main().querySelector('.stats.three b').textContent.replace(/\u2060/g, '');
+    if (shown !== `${D.players[n].w}–${D.players[n].l}`) missing.push(`${n}'s overall record changed to ${shown}`);
   }
   saved.forEach(([k, v]) => (v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v)));
   test('Every game is on its leaderboard box, on Matches and on each player\'s page', !missing.length, missing.join('\n'));

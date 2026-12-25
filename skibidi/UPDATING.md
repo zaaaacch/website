@@ -73,6 +73,26 @@ Same session/game shape with sport "rocketleague"; score = goals. The leaderboar
 
 The key lives in %USERPROFILE%\.ballchasing_key (set it with `python tools/ballchasing_sync.py setkey`). Never commit it. tools/cache/ is gitignored.
 
+## Fantasy football
+
+Fantasy is the fourth sport on the site: a Leaderboards tab, a filter on Matches, a card on player pages, a sport in Rivals and Records, plus a page per season and per matchup. It has its own files and never touches games.json:
+
+- `fantasy.json`: every season and every matchup. `fantasy/YEAR.json`: that year's drafts and weekly lineups, loaded only when a page needs them.
+- `fantasy.js` works out standings, luck, ratings, records and awards from the matchups. `fantasy-views.js` draws the pages.
+
+**From a league export:** `python tools/build_fantasy.py EXPORT_FOLDER MANAGERS_FILE` rewrites the data files, then run `node tools/update.js`. The managers file says who is who. It has real names in it, so it lives in the Skibidi Stats project files (`fantasy/managers.json`), never in this repo.
+
+**A week by hand:** add one line per matchup to `games` in fantasy.json:
+`{"season":2026,"week":16,"round":"Semifinal","teams":["Ryker","Clay"],"score":[120.5,101.32]}`
+- `round`: Regular season | First round | Semifinal | Championship | 3rd place game | Consolation | Placement game. The Championship game crowns the champion by itself.
+- No score, just a winner? Leave out `score` and set `"winner"` to 1 or 2.
+- When a season ends, give each team its `finish` (final place) in `seasons`.
+
+Rules:
+- Managers who aren't in the crew are "Guest 1", "Guest 2" and so on. They count in ratings, standings and matchups, but get no page, record, award or team name. Never put their real names in these files.
+- A record means the regular season. Ratings, streaks and head-to-heads include the postseason.
+- Fantasy stays out of overall records, Iron Man and the all-sports rivalries.
+
 ## Ratings, records, awards, streaks and recaps
 
 All of these are worked out in `insights.js` from games.json every time the page loads, so there is nothing to update by hand. Log the games as usual and they update themselves.

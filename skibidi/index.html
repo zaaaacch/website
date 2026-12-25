@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>skibidi.stats</title>
-<meta name="description" content="Standings, matches, records and rivalries for the crew's pickleball, basketball and Rocket League games.">
+<meta name="description" content="Standings, matches, records and rivalries for the crew's pickleball, basketball, Rocket League and fantasy football.">
 <meta property="og:title" content="skibidi.stats">
-<meta property="og:description" content="Standings, matches, records and rivalries for the crew's pickleball, basketball and Rocket League games.">
+<meta property="og:description" content="Standings, matches, records and rivalries for the crew's pickleball, basketball, Rocket League and fantasy football.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zachbeattie.com/skibidi/">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ECEEE8">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111215">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%232456E0'/%3E%3Crect x='7' y='16' width='5' height='9' rx='1.5' fill='%23fff'/%3E%3Crect x='13.5' y='7' width='5' height='18' rx='1.5' fill='%23fff'/%3E%3Crect x='20' y='12' width='5' height='13' rx='1.5' fill='%23F2A33A'/%3E%3C/svg%3E">
-<meta name="claude:search" content="A stats site for the Skibidi friend group's pickleball, basketball and Rocket League games. Shows leaderboards, tournament champions, every match result, a page per player with head-to-head records and badges, and a breakdown of each basketball game with a score-flow chart, scoring runs and box score. Bright card layout with bold rounded type, like a fantasy sports or league stats site.">
+<meta name="claude:search" content="A stats site for the Skibidi friend group's pickleball, basketball and Rocket League games and their fantasy football league. Shows leaderboards, tournament champions, every match result, a page per player with head-to-head records and badges, and a breakdown of each basketball game with a score-flow chart, scoring runs and box score. Bright card layout with bold rounded type, like a fantasy sports or league stats site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
@@ -20,7 +20,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ECEEE8,#111215);--card:light-dark(#FFFFFF,#1B1D21);--ink:light-dark(#1B1D22,#ECEEE8);--mut:light-dark(#5B5F57,#A9ADA4);
 --line:light-dark(#E3E5DE,#2C2F35);--soft:light-dark(#ECEEE8,#26292E);--hero:light-dark(#1B1D22,#22252A);
---blue:#2456E0;--orange:#F2A33A;--lav:#D9D2FF;--lossBg:light-dark(#FCE6DA,#4A2616);--lossInk:light-dark(#9A3A12,#FFB894);--gold:#F2C94C;
+--blue:#2456E0;--orange:#F2A33A;--lav:#D9D2FF;--lossBg:light-dark(#FCE6DA,#4A2616);--lossInk:light-dark(#9A3A12,#FFB894);--gold:#F2C94C;--turf:#17694A;
 --link:light-dark(#2456E0,#8FB0FF);--orangeInk:light-dark(#A85F00,#F2A33A)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -62,6 +62,7 @@ tbody tr:last-child>*{border-bottom:0}
 th a.pl,td a.pl{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;min-height:44px}
 .chip{display:inline-flex;align-items:center;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .c-pickleball{background:var(--blue);color:#fff}.c-basketball{background:var(--orange);color:#1B1D22}.c-rocketleague{background:var(--lav);color:#1B1D22}
+.c-fantasy{background:var(--turf);color:#fff}
 .c-muted{background:var(--soft);color:var(--mut)}
 .wl{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:none}
 .w{background:var(--blue);color:#fff}.l{background:var(--lossBg);color:var(--lossInk)}
@@ -210,7 +211,7 @@ nav.main{display:grid;grid-template-columns:repeat(5,auto);justify-content:space
 .rec.hit{outline:3px solid var(--gold);outline-offset:2px}.rec:focus{outline:3px solid var(--gold)}
 details.rmore summary{cursor:pointer;font-size:13px;color:var(--link);font-weight:700;min-height:32px;display:flex;align-items:center}details.rmore .rholders{margin-top:4px}
 @media(max-width:600px){.mrow{flex-wrap:nowrap}.mrow .mp,.mchips{width:100%;flex:none;flex-wrap:wrap;overflow:visible}.mrow .mp .pill{padding:0 10px}.mchip{padding:0 12px}
-th a.pl .av.sm{display:none}}
+th .pl .av.sm{display:none}}
 @media(max-width:400px){nav.main a{font-size:13.5px;padding:10px 5px}}@media(max-width:350px){nav.main a{font-size:12.5px;padding:10px 3px}}
 .rv-pick{margin-top:20px;display:flex;flex-direction:column;gap:16px;padding:20px 22px}
 .rv-pair{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}.rv-sel{display:flex;flex-direction:column;gap:6px;flex:1 1 180px;min-width:0}
@@ -295,6 +296,24 @@ thead th{white-space:nowrap}table a.pl{min-height:44px}td:has(+th a.pl),th:has(>
 @media(min-width:768px){.grid3.podiums{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:601px){.rv-row{flex-wrap:wrap;row-gap:0}}
 @media(max-width:400px){.wide.ranked{font-size:13px}.wide.ranked table{font-size:13px}.wide.ranked th,.wide.ranked td{padding-left:4px;padding-right:4px}.wide.ranked tr>:nth-child(2){padding-right:6px!important}.wide.ranked{--rank:calc(var(--pad) + 20px)}.wide.ranked tr>:first-child{padding-left:var(--pad)!important}}
+/* fantasy: turf green, the fourth sport color */
+.sport.c-fantasy .mut{color:#D3EBDF}a.sport-link.c-fantasy,a.sport-link.c-fantasy:hover,.hero.sport-hero.c-fantasy{color:#fff}.hero.sport-hero.c-fantasy{background:var(--turf)}
+.sport-hero.c-fantasy .pills{background:rgba(255,255,255,.13)}.award.c-fantasy{background:var(--turf);color:#fff}.award.c-fantasy .atitle,.award.c-fantasy .adesc,.mini .c-fantasy b small,.mini .c-fantasy .ln{opacity:1}
+.c-fantasy .form i.w{background:#fff;border-color:#fff}.sport-hero.c-fantasy a:not(.pill):hover{color:#fff}
+.guest{color:var(--mut);font-weight:600}.hero .guest{color:inherit}.bk-champ .guest{color:#1B1D22}
+.av.ghost{background:none;border:2px dashed var(--line);color:var(--mut)}.ghost-row{color:var(--mut)}.ghost-row .pl{display:inline-flex;align-items:center;gap:10px;font-weight:600;min-height:44px}
+.fx-team{font-size:13px;font-weight:400;color:var(--mut)}.fx-stack{display:flex;flex-direction:column;gap:20px}
+.fx-years{display:flex;flex-wrap:wrap;gap:8px}.fx-years .nchip{background:var(--soft);color:var(--ink);font-weight:700}
+.fx-pill{display:inline-flex;align-items:center;text-decoration:none}.fx-more{margin:-8px 0 20px;font-size:14px;color:var(--mut)}
+.fx-week{flex-direction:row;align-items:center;flex:none}.fx-week .mlab{display:none}.fx-week select{background-color:var(--soft);font-size:15px;min-height:44px}
+.fx-scope{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:20px}.fx-link{color:var(--link);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.fx-lineup .fx-slot{width:52px;font-size:13px;font-weight:700}.fx-lineup td,.fx-lineup th{padding-top:8px;padding-bottom:8px}.fx-bench summary{cursor:pointer;color:var(--link);font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}.fx-bench summary::-webkit-details-marker{display:none}
+.fx-bench summary::after{content:'';width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg) translateY(-2px)}.fx-bench[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+@media(min-width:601px) and (max-width:1100px){.fx-stack .ranked th,.fx-stack .ranked td{padding-left:7px;padding-right:7px}.fx-stack .ranked tr>:last-child{padding-right:0}}
+.fx-src{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}.fx-src i{display:block}
+.gres{white-space:nowrap}.scope .mlab{width:auto}.fx-scope .scope{flex:0 1 240px}
+/* four sports sit two by two on phones */
+@media(max-width:600px){.pills[aria-label=Sport]:not(.mp):has(>:nth-child(4)){display:grid!important;grid-template-columns:1fr 1fr}.sport-hero .pills[aria-label=Sport]:has(>:nth-child(4)){gap:4px}.fx-stack{gap:14px}}
 @media(prefers-reduced-motion:no-preference){.fade{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4;transform:translateY(6px)}}}
 </style>
 </head>
@@ -315,6 +334,8 @@ thead th{white-space:nowrap}table a.pl{min-height:44px}td:has(+th a.pl),th:has(>
 </div>
 <script src="stats.js?v=2aa55785"></script>
 <script src="insights.js?v=ea218f40"></script>
-<script src="app.js?v=02e9a3bc"></script>
+<script src="fantasy.js?v=f8f0b5f6"></script>
+<script src="fantasy-views.js?v=b62e97c6"></script>
+<script src="app.js?v=210aba77"></script>
 </body>
 </html>

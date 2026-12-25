@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Run this after any change, before pushing:   node tools/update.js
 //
-//  1. checks games.json (check_games.py)
+//  1. checks games.json (check_games.py) and fantasy.json
 //  2. refreshes the ?v= tags in index.html, so phones load new code instead of a saved copy
 //  3. opens every page in a phone-sized browser (tools/regression.html), when Playwright is installed
 //  4. prints what changed on the site since the last commit: new games, standings, records,
@@ -22,6 +22,17 @@ title('Checking games.json');
 const py = ['python3', 'python', 'py'].map((c) => spawnSync(c, ['check_games.py', 'games.json'], { cwd: ROOT, encoding: 'utf8' })).find((r) => !r.error && /sessions,/.test(r.stdout));
 if (!py) { console.log('ERROR check_games.py did not run. Is Python installed?'); failed = true; }
 else { console.log(py.stdout.trim()); if (py.status) failed = true; }
+
+title('Checking fantasy.json');
+try {
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const F = require('../fantasy.js').build(read('fantasy.json')), D = require('../stats.js').build(read('games.json'));
+  const bad = F.crew.filter((n) => !D.players[n]).map((n) => `${n} has no player page: log them in a game first, or make them a guest`)
+    .concat(F.seasons.filter((s) => s.lineups && !fs.existsSync(path.join(ROOT, 'fantasy', `${s.season}.json`))).map((s) => `fantasy/${s.season}.json is missing`));
+  const s = F.seasons[F.seasons.length - 1];
+  console.log(`${F.seasons.length} seasons, ${F.games.length} matchups. ${s.season}: ${s.done ? `${s.champion} won it` : `through week ${s.lastWeek}`}.`);
+  bad.forEach((b) => console.log('ERROR ' + b)); if (bad.length) failed = true;
+} catch (e) { console.log('ERROR ' + e.message); failed = true; }
 
 /* 2. cache tags: a hash of each file, so they change exactly when the file does */
 title('Cache tags');
