@@ -134,7 +134,6 @@ footer{padding:40px 0 56px;color:var(--mut);font-size:14px;display:flex;flex-wra
 .lead .val{font-size:14px;color:var(--mut)}
 @media(max-width:860px) and (min-width:601px){.lead-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.lead-grid{grid-template-columns:1fr;gap:0;margin-top:6px}.lead{background:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line);grid-template-columns:1fr auto auto;grid-template-rows:auto;align-items:baseline;gap:12px}.lead:last-child{border-bottom:0}.lead .who{font-size:18px}.lead .val{min-width:52px;text-align:right}}
-@media(max-width:600px){.rl-teams{display:grid!important;grid-template-columns:1fr 1fr;gap:16px}.rl-teams .stat{min-width:0}}
 a.sport-link{text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
 a.sport-link.c-pickleball,a.sport-link.c-pickleball:hover{color:#fff}a.sport-link.c-basketball,a.sport-link.c-basketball:hover,a.sport-link.c-rocketleague,a.sport-link.c-rocketleague:hover{color:#1B1D22}
 a.sport-link:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
@@ -198,8 +197,7 @@ td .form{color:var(--link)}
 .otd{margin-top:20px;border:2px solid var(--gold)}
 @media(max-width:600px){.awards,.award-strip{grid-template-columns:1fr 1fr;gap:10px}.award{padding:14px}.awho{font-size:19px}.aval{font-size:14px}.adesc{font-size:12px}.recs{grid-template-columns:1fr 1fr;gap:10px}.rec{padding:14px}.rval{font-size:18px}.rholders{font-size:14px}
 .rstats{grid-template-columns:repeat(6,1fr);gap:10px}.rstats div{grid-column:span 2}.rstats div:nth-child(n+4){grid-column:span 3}.rstats b{font-size:20px}.spark{display:none}
-nav.main{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:0;width:100%}nav.main a{padding:10px 8px;justify-content:center;font-size:14.5px;white-space:nowrap}nav.main .lg{display:none}}
-@media(min-width:601px){nav.main .sh{display:none}}
+nav.main{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:0;width:100%}nav.main a{padding:10px 8px;justify-content:center;font-size:14.5px;white-space:nowrap}}
 .rbadge{display:inline-flex;align-items:center;background:var(--gold);color:#1B1D22;font-weight:800;font-size:12px;letter-spacing:.02em;border-radius:999px;padding:3px 10px;margin:0 2px;text-decoration:none}
 .recbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.rbadge.big{font-size:14px;font-weight:600;padding:9px 14px;min-height:40px}.rbadge.big:hover{color:#1B1D22;filter:brightness(1.05)}.rb-l{font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.06em;margin-right:6px}
 .session-head.sh2{flex-wrap:nowrap;align-items:flex-start}.sh-l{display:flex;flex-wrap:wrap;gap:10px;align-items:center;flex:1;min-width:0}.stog{flex:none;display:inline-flex;align-items:center;gap:8px;background:var(--soft);color:var(--ink);border:0;border-radius:999px;padding:0 14px;min-height:40px;font:600 14px/1 'Bricolage Grotesque',system-ui,sans-serif;cursor:pointer}
@@ -260,7 +258,7 @@ th .pl .av.sm{display:none}}
 .hero.champs{display:block;padding:26px}.champs a{color:#ECEEE8;text-decoration:none}.champs a:hover{color:#8FB0FF}
 .champ{padding:14px 0;border-bottom:1px solid #33363C}.champ:last-child{border-bottom:0;padding-bottom:0}.champ .big{font-size:24px;line-height:1.1}.champ .when{font-size:14px;color:#D3D6CE;margin-top:4px}
 .champs details.allg summary{color:#8FB0FF}
-.night{margin-top:28px}.night h2{font-size:18px;margin-bottom:10px}.night div{display:flex;flex-wrap:wrap;gap:8px}
+.night{margin-top:28px}.night h2{font-size:18px;margin-bottom:10px}.night p{margin:-6px 0 10px;font-size:14px}.rec-note{margin:10px 4px 0;font-size:15px}.night div{display:flex;flex-wrap:wrap;gap:8px}
 .nchip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);font-size:14px;color:var(--mut);text-decoration:none;font-variant-numeric:tabular-nums}.nchip b{color:var(--ink)}
 .nchip.on{background:var(--ink);color:var(--bg);font-weight:700}
 .glog.lim tbody tr:nth-child(n+11),.gcards.lim .gcard:nth-child(n+11){display:none}
@@ -307,13 +305,31 @@ thead th{white-space:nowrap}table a.pl{min-height:44px}td:has(+th a.pl),th:has(>
 .fx-pill{display:inline-flex;align-items:center;text-decoration:none}.fx-more{margin:-8px 0 20px;font-size:14px;color:var(--mut)}
 .fx-week{flex-direction:row;align-items:center;flex:none}.fx-week .mlab{display:none}.fx-week select{background-color:var(--soft);font-size:15px;min-height:44px}
 .fx-scope{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:20px}.fx-link{color:var(--link);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.fx-lineup .fx-slot{width:52px;font-size:13px;font-weight:700}.fx-lineup td,.fx-lineup th{padding-top:8px;padding-bottom:8px}.fx-bench summary{cursor:pointer;color:var(--link);font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}.fx-bench summary::-webkit-details-marker{display:none}
-.fx-bench summary::after{content:'';width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg) translateY(-2px)}.fx-bench[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.fold summary{cursor:pointer;color:var(--link);font-weight:700;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:'';width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg) translateY(-2px)}.fold[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
 @media(min-width:601px) and (max-width:1100px){.fx-stack .ranked th,.fx-stack .ranked td{padding-left:7px;padding-right:7px}.fx-stack .ranked tr>:last-child{padding-right:0}}
 .fx-src{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}.fx-src i{display:block}
 .gres{white-space:nowrap}.scope .mlab{width:auto}.fx-scope .scope{flex:0 1 240px}
 /* four sports sit two by two on phones */
 @media(max-width:600px){.pills[aria-label=Sport]:not(.mp):has(>:nth-child(4)){display:grid!important;grid-template-columns:1fr 1fr}.sport-hero .pills[aria-label=Sport]:has(>:nth-child(4)){gap:4px}.fx-stack{gap:14px}}
+/* game pages, every sport: left is blue, right is orange, and only the winner's score is colored in */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.nw{white-space:nowrap}
+.sd-a{--c:var(--blue);--k:var(--link)}.sd-b{--c:var(--orange);--k:var(--orangeInk)}.sd-a>.sw,.sd-b>.sw{background:var(--c)}.rate tbody th{font-weight:600}
+.sboard,.cmp{position:relative}.sboard{text-align:center;padding:26px 40px 30px}.sboard>p{text-wrap:balance;margin:0;font-weight:600;font-size:17px}
+.sb-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:0 32px;margin:20px 0 12px}
+.sb-side{display:grid;grid-row:1/-1;grid-template-rows:subgrid}
+.sb-side a{text-decoration:none}.sb-side a:hover{text-decoration:underline}:is(.sb-side,.boxes h3,.rate) .guest{color:inherit;font-weight:inherit}
+.sb-name{align-self:end;font-weight:800;font-size:clamp(28px,5.4vw,60px);letter-spacing:-.035em;line-height:1.02;overflow-wrap:anywhere}.sb-p{display:block}
+.sb-under{color:var(--mut);font-weight:600;font-size:clamp(15px,1.9vw,21px);line-height:1.4;margin-top:6px}
+.sb-score{margin-top:14px;border-radius:20px;background:var(--soft);font-weight:800;font-size:clamp(68px,12vw,128px);letter-spacing:-.045em;line-height:1;padding:12px 4px 18px}.sb-score.long{font-size:clamp(34px,9.6vw,100px);padding:18px 4px}
+.won .sb-score{background:var(--c);color:#fff}.sd-b.won .sb-score{color:#1B1D22}.sb-won{color:var(--k);font-weight:800;font-size:clamp(15px,1.7vw,19px);margin-top:8px}
+.sboard~.card,.sboard~.fx-later>.card{margin-top:20px}
+.cmp-row{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr minmax(4.5em,auto);gap:4px 10px;align-items:baseline;margin-top:16px;text-align:center}
+.cmp-row b{font-size:22px;font-weight:600;color:var(--mut);font-variant-numeric:tabular-nums;text-align:left}.cmp-row b:nth-of-type(2){text-align:right}.cmp-row b.hi{font-weight:800;color:var(--ink)}.cmp-row span{font-weight:600}
+.cmp-row div{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px}.cmp-row i{height:12px;border-radius:99px;background:var(--soft);display:flex}.cmp-row i.sd-a{justify-content:flex-end}.cmp-row u{background:var(--c);border-radius:99px}.cmp-row u.lo{opacity:.45}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:24px 40px;margin-top:16px}.boxes h3{margin:0;font-size:20px;font-weight:800}.box tbody th{font-weight:600}.box .sum>*{font-weight:800;border-top:2px solid var(--line)}
+.box :is(.scroll:not(.wide),.fold) :is(td,th):last-child{padding-right:0}.box :is(.scroll:not(.wide),.fold) :is(td,th):first-child{padding-left:0}
+@media(max-width:600px){.sboard{padding:16px 14px 20px}.sboard>p{font-size:14px}.sb-main{gap:0 14px;margin:14px 0 10px}.cmp-row b{font-size:19px}.cmp-row span{font-size:15px}.cmp-row i{height:10px}.box .scroll:not(.wide) :is(td,th):not(:first-child):not(:last-child){padding-left:4px;padding-right:4px}.box .scroll:not(.wide) td{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){.fade{animation:fade .25s ease-out}@keyframes fade{from{opacity:.4;transform:translateY(6px)}}}
 </style>
 </head>
@@ -322,7 +338,7 @@ thead th{white-space:nowrap}table a.pl{min-height:44px}td:has(+th a.pl),th:has(>
 <header class="top">
 <a class="logo" href="#leaderboards">skibidi<span>.</span>stats</a>
 <nav class="main" aria-label="Main">
-<a href="#leaderboards" data-nav="leaderboards" aria-label="Leaderboards"><span class="lg">Leaderboards</span><span class="sh" aria-hidden="true">Standings</span></a>
+<a href="#leaderboards" data-nav="leaderboards">Standings</a>
 <a href="#matches" data-nav="matches">Matches</a>
 <a href="#players" data-nav="players">Players</a>
 <a href="#rivals" data-nav="rivals">Rivals</a>
@@ -335,7 +351,7 @@ thead th{white-space:nowrap}table a.pl{min-height:44px}td:has(+th a.pl),th:has(>
 <script src="stats.js?v=2aa55785"></script>
 <script src="insights.js?v=ea218f40"></script>
 <script src="fantasy.js?v=15649522"></script>
-<script src="fantasy-views.js?v=8cc2a598"></script>
-<script src="app.js?v=784f3ad8"></script>
+<script src="fantasy-views.js?v=cc7032d6"></script>
+<script src="app.js?v=3fefd467"></script>
 </body>
 </html>

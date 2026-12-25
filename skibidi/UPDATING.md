@@ -75,7 +75,7 @@ The key lives in %USERPROFILE%\.ballchasing_key (set it with `python tools/ballc
 
 ## Fantasy football
 
-Fantasy is the fourth sport on the site: a Leaderboards tab, a filter on Matches, a card on player pages, a sport in Rivals and Records, plus a page per season and per matchup. It has its own files and never touches games.json:
+Fantasy is the fourth sport on the site: a tab on Standings, a filter on Matches, a card on player pages, a sport in Rivals and Records, plus a page per season and per matchup. It has its own files and never touches games.json:
 
 - `fantasy.json`: every season and every matchup. `fantasy/YEAR.json`: that year's drafts and weekly lineups, loaded only when a page needs them.
 - `fantasy.js` works out standings, luck, ratings, records and awards from the matchups. `fantasy-views.js` draws the pages.

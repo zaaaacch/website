@@ -118,25 +118,36 @@
 
     /* ---------- one matchup ---------- */
     const SLOTS = ['QB', 'WR', 'RB', 'TE', 'FLEX', 'K', 'DEF'];
-    function lineupCard(n, rows, total, color) {
-      const start = rows.filter((p) => p[3] !== 'BN').sort((a, b) => SLOTS.indexOf(a[3]) - SLOTS.indexOf(b[3]) || (b[4] || 0) - (a[4] || 0));
-      const bench = rows.filter((p) => p[3] === 'BN').sort((a, b) => (b[4] || 0) - (a[4] || 0));
-      const line = (p) => `<tr><td class="mut fx-slot">${p[3] === 'BN' ? esc(p[1]) : esc(p[3])}</td><th scope="row" style="font-weight:600">${esc(p[0])}<div class="mut" style="font-size:12px;font-weight:400">${esc(p[1])}${p[2] ? ' · ' + esc(p[2]) : ''}</div></th><td class="num mut">${p[5] ? p[5] : '—'}</td><td class="num"><b>${p[4] == null ? '—' : p[4]}</b></td></tr>`;
-      const head = '<thead><tr><th scope="col">Spot</th><th scope="col">Player</th><th scope="col" class="num">Proj</th><th scope="col" class="num">Pts</th></tr></thead>';
-      const off = bench.reduce((x, p) => x + (p[4] || 0), 0);
-      return `<section class="card main-col" style="flex:1 1 420px"><h2><i class="sw" style="background:${color}"></i>${mgr(n)} · ${two(total)}</h2>
-        <table class="fx-lineup" style="margin-top:8px">${head}<tbody>${start.map(line).join('')}</tbody></table>
-        ${bench.length ? `<details class="fx-bench"><summary>Bench · ${off.toFixed(2)} points</summary><table class="fx-lineup">${head}<tbody>${bench.map(line).join('')}</tbody></table></details>` : ''}</section>`;
+    // points by position, then both lineups with their benches
+    function lineups(g, order, f) {
+      const all = order.map((n) => f.weeks[g.week][n]), pts = (p) => p[4] || 0, sum = (rows) => rows.reduce((x, p) => x + pts(p), 0);
+      const at = (rows, k) => rows.filter((p) => p[3] === k).sort((a, b) => pts(b) - pts(a));
+      const slots = [...new Set([...SLOTS, ...all.flat().map((p) => p[3])])].filter((k) => k !== 'BN' && all.some((r) => at(r, k).length));
+      const line = (p) => [`${esc(p[0])}<div class="mut" style="font-size:13px;font-weight:400">${list([p[3] !== 'BN' && esc(p[3]), p[1] !== p[3] && esc(p[1]), p[2] && esc(p[2])])}</div>`, p[4] == null ? '—' : two(p[4]), p[5] ? two(p[5]) : '—'];
+      const starters = all.map((r) => slots.flatMap((k) => at(r, k))), bench = all.map((r) => at(r, 'BN'));
+      const row = (p) => { const [n, a, b] = line(p); return `<tr><th scope="row">${n}</th><td class="num"><b>${a}</b></td><td class="num">${b}</td></tr>`; };
+      return h.compare(slots.map((k) => [esc(k), ...all.map((r) => sum(at(r, k))), two]), 'Points by position')
+        + h.boxScore({ title: 'Lineups', sides: order.map(mgr), cols: ['Pts', 'Proj'], rows: starters.map((r) => r.map(line)), foot: starters.map((r) => ['Team', two(sum(r)), two(r.reduce((x, p) => x + (p[5] || 0), 0))]),
+          after: bench.map((b) => (b.length ? `<details class="fold"><summary>Bench · ${two(sum(b))} points</summary><table><thead><tr><th scope="col">Player</th><th scope="col" class="num">Pts</th><th scope="col" class="num">Proj</th></tr></thead><tbody>${b.map(row).join('')}</tbody></table></details>` : '')) });
     }
     function game(id) {
       const g = F.games.find((x) => x.id === id);
       if (!g) return h.notFound();
       const w = g.winner - 1, l = 1 - w, s = g.session, names = g.teams.map((t) => t[0]), cols = ['var(--blue)', 'var(--orange)'];
       const win = g.winner ? names[w] : names[0], lose = g.winner ? names[l] : names[1];
-      const m = FX.margin(g), sub = list([m != null && `Won by ${two(m)}`, g.projected && `projected ${two(g.projected[w])}–${two(g.projected[l])}`, g.projected && g.projected[w] < g.projected[l] && 'an upset', !g.score && 'The score was never recovered', g.estimated && 'score worked out from season totals']);
-      const big = (i) => `<div class="stat"><b style="color:${i === w ? '#8FB0FF' : 'inherit'}">${two(g.score && g.score[i])}</b><span class="mut">${mgr(names[i])}${teamIn(s, names[i]).team ? `<br>${esc(teamIn(s, names[i]).team)}` : ''}</span></div>`;
+      const m = FX.margin(g), sub = list(['Final', m != null && `Won by ${two(m)}`, g.projected && `<span class="nw">projected ${two(g.projected[w])}–${two(g.projected[l])}</span>`, g.projected && g.projected[w] < g.projected[l] && 'an upset', !g.score && 'The score was never recovered', g.estimated && 'score worked out from season totals']);
+      // one side of the scoreboard. The record is the regular season so far, the way a broadcast shows it
+      const side = (i) => {
+        const n = names[i], t = teamIn(s, n), won = i === w, so = F.results[n].filter((r) => r.g.session === s && !r.g.post && r.g.week <= g.week), wins = so.filter((r) => r.won).length;
+        return { name: mgr(n), under: `${t.team ? esc(t.team) + '<br>' : ''}${list([g.post && t.seed && `#${t.seed} seed`, `${wins}–${so.length - wins}`])}`, score: g.score ? two(g.score[i]) : won ? 'W' : 'L',
+          won: !won ? '' : g.stage === 'Championship' ? 'Champion' : 'Winner' };
+      };
       const hist = (n) => F.ratings.R[n].history.find((x) => x.g === g);
-      const rrow = (n) => { const x = hist(n); if (!x) return ''; const dd = h.rdiff(x.rating, x.delta); return `<tr><th scope="row" style="font-weight:600">${mgr(n)}</th><td class="num">${Math.round(x.rating - x.delta)}</td><td class="num"><b>${Math.round(x.rating)}</b></td><td class="num"><b class="${dd >= 0 ? 'upc' : 'dnc'}">${signed(dd)}</b></td></tr>`; };
+      const order = [win, lose];
+      const going = (n) => Math.round(hist(n).rating - hist(n).delta), seen = (n) => F.results[n].filter((r) => r.g.session === s && r.g.week < g.week && r.mine != null);
+      const ppg = (n) => { const r = seen(n); return r.length ? r.reduce((x, y) => x + y.mine, 0) / r.length : NaN; };
+      const ratings = order.every(hist) ? h.ratingTable('How this matchup moved both fantasy ratings.', 'Manager', order.map((n, i) => [i, mgr(n), hist(n).rating, hist(n).delta])) : '';
+      const before = h.compare([g.projected && ['Projected', ...(g.winner ? [w, l] : [0, 1]).map((i) => g.projected[i]), two], ['Points per game before this', ...order.map(ppg), one], order.every(hist) && ['Rating going in', ...order.map(going)]]);
       const met = F.games.filter((x) => x.winner && names.every((n) => x.teams.some((t) => t[0] === n)));
       const wins = met.filter((x) => x.teams[x.winner - 1][0] === win).length, crew = names.every((n) => !FX.isGuest(n));
       const series = met.length < 2 ? 'The only time these two have met.' : wins * 2 === met.length ? `The series is tied ${wins}–${wins}.` : `${mgr(wins * 2 > met.length ? win : lose)} leads the series ${Math.max(wins, met.length - wins)}–${Math.min(wins, met.length - wins)}.`;
@@ -144,12 +155,10 @@
       const flipped = g.left && g.score && g.score[l] + g.left[l] > g.score[w] ? `<p class="mut" style="margin:12px 0 0">${mgr(lose)} would have won with their best lineup.</p>` : '';
       const week = s.games.filter((x) => x.week === g.week);
       return `<section class="fade"><a class="back" href="${seasonHref(s, g.week)}">← ${s.season}, week ${g.week}</a>
-        <div class="hero"><div><p class="kick mut">Fantasy · ${s.season} · ${label(g)}</p><h1 style="font-size:clamp(36px,6vw,68px)">${esc(win)} ${g.winner ? 'wins' : `vs ${esc(lose)}`}${g.score ? ` <span style="white-space:nowrap">${two(g.score[w])}–${two(g.score[l])}</span>` : ''}</h1><p class="mut" style="margin:10px 0 0;font-size:15px">${sub}</p></div>
-          <div class="stats rl-teams fx-pair">${big(w)}${big(l)}</div></div>${h.recordBadges(g, true)}
-        <div class="row"><section class="card main-col" style="flex:1 1 380px"><h2>Ratings</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">How this matchup moved both fantasy ratings.</p><table style="margin-top:8px"><thead><tr><th scope="col">Manager</th><th scope="col" class="num">Before</th><th scope="col" class="num">After</th><th scope="col" class="num">Change</th></tr></thead><tbody>${rrow(win)}${rrow(lose)}</tbody></table></section>
-          <section class="card main-col" style="flex:1 1 300px"><h2>Context</h2>${extra}${flipped}<p class="mut" style="margin:12px 0 0">${series}</p>${crew ? `<p style="margin:8px 0 0"><a href="${h.rivHref(win, lose, 'fantasy')}" style="font-weight:700">See the rivalry →</a></p>` : ''}</section></div>
-        ${g.best ? `<h2 style="margin:32px 0 12px">Lineups</h2>${later(s.season, (f) => `<div class="row" style="margin-top:0">${[w, l].map((i) => lineupCard(names[i], f.weeks[g.week][names[i]], g.score[i], cols[i === w ? 0 : 1])).join('')}</div>`)}` : `<section class="card" style="margin-top:20px"><h2>No lineups for this one</h2><p class="mut" style="margin:6px 0 0">${s.lineups ? "This week's lineups were never recovered." : `The ${s.season} lineups haven't been exported yet, just the scores.`}</p></section>`}
-        <nav class="night" aria-label="Other matchups that week"><h2>Same week</h2><div>${week.map((x) => { const t = esc(x.teams.map((y) => y[0]).join(' vs ')); return x === g ? `<span class="nchip on" aria-current="page">${t}</span>` : `<a class="nchip" href="#${x.id}">${t}</a>`; }).join('')}</div></nav></section>`;
+        ${h.scoreboard({ title: `${esc(win)} ${g.score ? `${two(g.score[w])},` : 'beat'} ${esc(lose)}${g.score ? ` ${two(g.score[l])}` : ''}`, bar: `Fantasy · ${s.season} · ${label(g)}`, sides: (g.winner ? [w, l] : [0, 1]).map(side), foot: sub })}${h.recordBadges(g, true)}
+        ${g.best ? later(s.season, (f) => lineups(g, order, f)) : `${before}<section class="card"><h2>No lineups for this one</h2><p class="mut" style="margin:6px 0 0">${s.lineups ? "This week's lineups were never recovered." : `The ${s.season} lineups haven't been exported yet, just the scores.`}</p></section>`}
+        ${ratings}<section class="card"><h2>Context</h2>${extra}${flipped}<p class="mut" style="margin:12px 0 0">${series}</p>${crew ? `<p style="margin:8px 0 0"><a href="${h.rivHref(win, lose, 'fantasy')}" style="font-weight:700">See the rivalry →</a></p>` : ''}</section>
+        <nav class="night" aria-label="Other matchups that week"><h2>Same week</h2><div>${week.map((x) => { const n = x.teams.map((y) => y[0]), t = esc(x.winner ? `${n[x.winner - 1]} beat ${n[2 - x.winner]}` : n.join(' vs ')); return x === g ? `<span class="nchip on" aria-current="page">${t}</span>` : `<a class="nchip" href="#${x.id}">${t}</a>`; }).join('')}</div></nav></section>`;
     }
 
     /* ---------- one manager: career, or one season ---------- */
