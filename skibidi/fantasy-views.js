@@ -226,12 +226,26 @@
         const sorted = shown.slice().sort((x, y) => (M.sort === 'close' ? 1 : -1) * (FX.margin(x) - FX.margin(y)) || y.order - x.order);
         return `${top(M.sort === 'close' ? 'Tightest finishes first' : 'Biggest margins first')}<section class="card session">${sorted.slice(0, cap).map((g) => `<div class="mctx">${chip('fantasy')}<span class="mut">Won by ${two(FX.margin(g))}</span></div>${matchRow(g, true)}`).join('')}</section>${more(sorted.length, 'matchup')}</section>`;
       }
-      const weeks = [];
-      shown.forEach((g) => { const w = weeks[weeks.length - 1]; if (w && w[0].session === g.session && w[0].week === g.week) w.push(g); else weeks.push([g]); });
-      if (M.sort !== 'old') weeks.reverse();
-      return `${top(`${M.sort === 'old' ? 'Oldest' : 'Newest'} first · ${span}`)}${weeks.slice(0, cap).map((gs) => `<section class="card session"><div class="session-head"><div class="sh-l">${chip('fantasy')}<h2>Week ${gs[0].week}${year ? '' : `, ${gs[0].season}`}</h2></div><a href="${seasonHref(gs[0].session, gs[0].week)}" class="fx-link">${gs[0].season} season →</a></div>${gs.map((g) => matchRow(g)).join('')}</section>`).join('')}${more(weeks.length, 'week')}</section>`;
+      const cards = weeks(M.players, year);
+      if (M.sort !== 'old') cards.reverse();
+      return `${top(`${M.sort === 'old' ? 'Oldest' : 'Newest'} first · ${span}`)}${cards.slice(0, cap).map(weekCard).join('')}${more(cards.length, 'week')}</section>`;
+    }
+    // matchups grouped by week, oldest first, shaped enough like a session to sit in the all-sports list
+    function weeks(players = [], year = null) {
+      const out = [];
+      F.games.filter((g) => (!year || g.session === year) && players.every((n) => g.teams.some((t) => t[0] === n))).forEach((g) => {
+        const w = out[out.length - 1];
+        if (w && w.season === g.season && w.week === g.week) w.games.push(g);
+        else out.push({ id: `${g.session.id}-w${g.week}`, sport: 'fantasy', season: g.season, week: g.week, date: g.date, session: g.session, games: [g] });
+      });
+      return out;
+    }
+    function weekCard(w) {
+      const shut = h.isShut(w.id), n = w.games.length;
+      return `<section class="card session${shut ? ' shut' : ''}"><div class="session-head sh2"><div class="sh-l">${chip('fantasy')}<h2>Week ${w.week}, ${w.season}</h2>${shut ? `<span class="mut" style="font-size:14px">${n} matchup${n === 1 ? '' : 's'}</span>` : ''}</div>${h.sessToggle(w.id, 'sb-' + w.id, `Fantasy, week ${w.week}, ${w.season}`)}</div>
+        ${shut ? '' : `<div id="sb-${w.id}">${w.games.map((g) => matchRow(g)).join('')}<a href="${seasonHref(w.session, w.week)}" class="fx-link">See the ${w.season} season →</a></div>`}</section>`;
     }
 
-    return { board, season, game, player, matches };
+    return { board, season, game, player, matches, weeks, weekCard };
   };
 })(this);

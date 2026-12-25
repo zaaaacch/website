@@ -175,6 +175,23 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   const frv = [];
   F.crew.forEach((a) => F.crew.forEach((b) => { if (a === b) return; const x = F.rivalry(a, b), y = F.rivalry(b, a); if (x.w !== y.l || x.l !== y.w) frv.push(`${a} vs ${b}`); }));
   test('Fantasy rivalries match both ways', !frv.length, frv.join('\n'));
+  // fantasy counts in everything labelled overall or all sports, and changes no single-sport number
+  const J = Stats.build(log), JI = Insights.build(J); Fantasy.join(J, JI, F);
+  const jbad = [];
+  Object.values(J.players).forEach((p) => {
+    const was = D.players[p.name], f = F.results[p.name] || [], fw = f.filter((r) => r.won).length;
+    if (p.w !== was.w + fw || p.l !== was.l + f.length - fw) jbad.push(`${p.name}: ${p.w}-${p.l}`);
+    if (p.results.some((r, i) => i && r.g.date < p.results[i - 1].g.date)) jbad.push(`${p.name}'s results are out of order`);
+    ['pickleball', 'basketball', 'rocketleague'].forEach((k) => { if (JSON.stringify(p.sports[k]) !== JSON.stringify(was.sports[k]) || JSON.stringify(JI.streaks[p.name][k]) !== JSON.stringify(I.streaks[p.name][k])) jbad.push(`${p.name}'s ${k} numbers changed`); });
+    Object.entries(p.h2h).forEach(([o, x]) => {
+      const r = JI.rivalry(p.name, o), back = JI.rivalry(o, p.name);
+      if (r.w !== x.w || r.l !== x.l || back.w !== r.l || back.l !== r.w || r.bySport.reduce((t, k) => t + k.w + k.l, 0) !== r.list.length) jbad.push(`${p.name} vs ${o}`);
+    });
+  });
+  JI.topRivalries('all', 99).forEach((t) => { const r = JI.rivalry(t.a, t.b); if (r.w !== t.aw || r.l !== t.bw) jbad.push(`most-played: ${t.a} vs ${t.b}`); });
+  test('Fantasy counts in overall records, head-to-heads and rivalries, and in no other sport', !jbad.length, jbad.join('\n'));
+  const iron = JI.awards.overall.find((a) => a.title === 'Iron Man');
+  eq('Iron Man counts every sport', iron.value, Math.max(...Object.values(J.players).map((p) => p.results.length)));
   const lbad = [];
   await Promise.all(F.seasons.filter((s) => s.lineups).map(async (s) => {
     const f = await fetch(`../fantasy/${s.season}.json`).then((r) => r.json());
@@ -213,7 +230,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
       [...new Set(p.results.filter((x) => x.g.sport === k).map((x) => x.g.session.id))].forEach((s) => hashes.push(`player-${p.slug}/${k}/${s.toLowerCase().replace(/[^a-z0-9-]/g, '-')}`));
     });
   });
-  F.seasons.forEach((s) => hashes.push(s.id, `${s.id}/w${s.weeks[0]}`));
+  F.seasons.forEach((s) => hashes.push(s.id, ...s.weeks.map((w) => `${s.id}/w${w}`)));
   F.games.forEach((g) => hashes.push(g.id));
   F.crew.forEach((n) => { const sl = D.players[n].slug; hashes.push(`player-${sl}/fantasy`); F.totals(n).seasons.forEach((x) => hashes.push(`player-${sl}/fantasy/${x.s.season}`)); });
   F.crew.forEach((a, i) => F.crew.slice(i + 1).forEach((b) => hashes.push(`rivals/${D.players[a].slug}/${D.players[b].slug}/fantasy/vs`)));
@@ -242,6 +259,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   group('Every logged game shows up everywhere');
   const wait = () => new Promise((ok) => setTimeout(ok, 40));
   const has = (g, root) => !!root.querySelector(`a[href="#${slug(g)}"]`);
+  const has2 = (g, root) => !!root.querySelector(`a[href="#${g.id}"]`); // fantasy
   const main = () => w.document.querySelector('main');
   const saved = ['crew-board', 'crew-closed'].map((k) => [k, localStorage.getItem(k)]);
   const missing = [];
@@ -261,6 +279,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
     D.games.filter((g) => g.session === s && g.winner && g.status === 'played').forEach((g) => { if (!has(g, main())) missing.push(`Matches: ${g.id}`); });
     if (wasShut) { btn().click(); await wait(); }
   }
+  F.games.forEach((g) => { if (!has2(g, main())) missing.push(`Matches, all sports: ${g.id}`); });
   for (const p of Object.values(D.players)) for (const k of Object.keys(p.sports)) {
     w.location.hash = `player-${p.slug}/${k}`; await wait();
     p.results.filter((x) => x.g.sport === k).forEach((x) => { if (!has(x.g, main())) missing.push(`${p.name}'s ${k} page: ${x.g.id}`); });
@@ -277,7 +296,7 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
     F.results[n].forEach((r) => { if (!main().querySelector(`a[href="#${r.g.id}"]`)) missing.push(`${n}'s fantasy page: ${r.g.id}`); });
     w.location.hash = `player-${D.players[n].slug}`; await wait();
     const shown = main().querySelector('.stats.three b').textContent.replace(/\u2060/g, '');
-    if (shown !== `${D.players[n].w}–${D.players[n].l}`) missing.push(`${n}'s overall record changed to ${shown}`);
+    if (shown !== `${J.players[n].w}–${J.players[n].l}`) missing.push(`${n}'s overall record shows ${shown}`);
   }
   saved.forEach(([k, v]) => (v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v)));
   test('Every game is on its leaderboard box, on Matches and on each player\'s page', !missing.length, missing.join('\n'));

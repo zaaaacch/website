@@ -91,7 +91,7 @@ Fantasy is the fourth sport on the site: a Leaderboards tab, a filter on Matches
 Rules:
 - Managers who aren't in the crew are listed in `guests` at the top of fantasy.json. They show by first name and count in ratings, standings and matchups, but get no page, leaderboard spot, record or award. First names only: no last names in this repo.
 - A record means the regular season. Ratings, streaks and head-to-heads include the postseason.
-- Fantasy stays out of overall records, Iron Man and the all-sports rivalries.
+- Fantasy counts in everything labelled overall or all sports: records, streaks, head-to-heads, rivalries, titles, Iron Man and the Matches list. Those include the fantasy postseason. The closest and biggest-win lists on Matches keep fantasy separate, because its margins are on a different scale.
 
 ## Ratings, records, awards, streaks and recaps
 

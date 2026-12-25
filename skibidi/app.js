@@ -222,6 +222,8 @@ function recapHtml(s) {
   return lines.length ? `<ul class="recap" aria-label="Recap">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
 }
 
+const sessToggle = (id, controls, label) => { const shut = closed.has(id); return `<button class="stog" data-sclose="${esc(id)}" aria-expanded="${!shut}" aria-controls="${controls}" aria-label="${shut ? 'Show' : 'Hide'} ${esc(label)}"><span>${shut ? 'Show' : 'Hide'}</span><i aria-hidden="true"></i></button>`; };
+
 function viewMatches() {
   if (M.sport === 'fantasy') return FV.matches(M, matchBar);
   const want = (g) => (M.sport === 'all' || g.sport === M.sport) && M.players.every((n) => g.teams.some((t) => t.includes(n)));
@@ -229,9 +231,13 @@ function viewMatches() {
   const marginSort = M.sort === 'close' || M.sort === 'blow';
   const scored = marginSort ? shown.filter((g) => margin(g) !== null) : shown;
   const excluded = shown.length - scored.length;
-  const fxLink = FV && M.sport === 'all' && !M.players.length ? `<p class="fx-more">Fantasy matchups have their own list. <button class="linkbtn" data-msport="fantasy">See fantasy →</button></p>` : '';
-  const bar = matchBar(scored.length, marginSort && excluded ? ` scored · ${excluded} left out (forfeited, unplayed or history only)` : '') + fxLink;
-  if (!scored.length) return `<section class="fade"><p class="kick">Every game ever logged</p><h1>Matches</h1>${bar}<section class="card"><p class="mut" style="margin:0">No games match. Try fewer players or another sport.</p></section></section>`;
+  // fantasy weeks sit among the sessions by date. Margins don't compare across scoring systems, so the
+  // closest and biggest-win lists leave fantasy to its own filter.
+  const allWeeks = FV && M.sport === 'all' ? FV.weeks(M.players) : [], weeks = marginSort ? [] : allWeeks;
+  const fxGames = allWeeks.reduce((n, w) => n + w.games.length, 0);
+  const bar = matchBar(scored.length + (marginSort ? 0 : fxGames), marginSort && excluded ? ` scored · ${excluded} left out (forfeited, unplayed or history only)` : '')
+    + (marginSort && fxGames ? '<p class="fx-more">Fantasy margins are on a different scale, so they have their own list. <button class="linkbtn" data-msport="fantasy">See fantasy →</button></p>' : '');
+  if (!scored.length && !weeks.length) return `<section class="fade"><p class="kick">Every game ever logged</p><h1>Matches</h1>${bar}<section class="card"><p class="mut" style="margin:0">No games match. Try fewer players or another sport.</p></section></section>`;
   // Closest / biggest wins: one flat list across every session
   if (M.sort === 'close' || M.sort === 'blow') {
     const list = scored.slice().sort((x, y) => (M.sort === 'close' ? margin(x) - margin(y) : margin(y) - margin(x)) || y.order - x.order);
@@ -240,13 +246,16 @@ function viewMatches() {
   }
   const asc = M.sort === 'old';
   const ordered = (list) => list.slice().sort((x, y) => asc ? x.num - y.num : y.num - x.num).map(matchRow).join('');
-  const sessions = D.sessions.filter((s) => shown.some((g) => g.session === s));
+  const sessions = D.sessions.filter((s) => shown.some((g) => g.session === s)).concat(weeks);
+  // a week comes before that day's sessions: it started days earlier
+  sessions.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : (isFx(x) ? 0 : 1) - (isFx(y) ? 0 : 1)));
   if (!asc) sessions.reverse();
   const filteredByPlayer = M.players.length > 0;
   const waiting = M.all ? 0 : Math.max(0, sessions.length - FIRST_SESSIONS);
   if (waiting) sessions.length = FIRST_SESSIONS;
   const olderBtn = waiting ? `<button class="pill older" data-mall="1">Show ${waiting} ${asc ? 'newer' : 'older'} session${waiting === 1 ? '' : 's'}</button>` : '';
   const out = sessions.map((s) => {
+    if (isFx(s)) return FV.weekCard(s);
     const gs = D.games.filter((g) => g.session === s && want(g));
     const groups = { po: gs.filter((g) => groupOf(g) === 'po'), rr: gs.filter((g) => groupOf(g) === 'rr'), other: gs.filter((g) => groupOf(g) === 'other') };
     const champs = s.champions ? `<span class="badge gold">Champions: ${teamTxt(s.champions, true)}</span>` : '';
@@ -267,7 +276,7 @@ function viewMatches() {
       body = tbar + inner;
     }
     const shut = closed.has(s.id), bid = 'sb-' + s.id.toLowerCase().replace(/[^a-z0-9-]/g, '-');
-    const toggle = `<button class="stog" data-sclose="${esc(s.id)}" aria-expanded="${!shut}" aria-controls="${bid}" aria-label="${shut ? 'Show' : 'Hide'} ${esc(SPORT_NAMES[s.sport] || s.sport)}, ${esc(S.fmtDate(s.date))}"><span>${shut ? 'Show' : 'Hide'}</span><i aria-hidden="true"></i></button>`;
+    const toggle = sessToggle(s.id, bid, `${SPORT_NAMES[s.sport] || s.sport}, ${S.fmtDate(s.date)}`);
     return `<section class="card session${shut ? ' shut' : ''}"><div class="session-head sh2"><div class="sh-l">${chip(s.sport)}<h2>${S.fmtDate(s.date)}</h2>${shut ? `<span class="mut" style="font-size:14px">${gs.length} game${gs.length === 1 ? '' : 's'}</span>` : champs}</div>${toggle}</div>
       ${shut ? '' : `<div id="${bid}"><p class="mut" style="margin:8px 0 0">${esc(s.format || '')}${filteredByPlayer ? ` · ${gs.length} of ${s.games.length} games` : ''}</p>${filteredByPlayer ? '' : recapHtml(s)}${body}</div>`}</section>`;
   }).join('');
@@ -331,7 +340,7 @@ function viewRivals(path) {
   const sport = shared.includes(sp) ? sp : 'all';
   const fx = sport === 'fantasy'; // always against each other: nobody shares a fantasy team
   const mode = md === 'with' && !fx ? 'with' : 'vs', vs = mode === 'vs';
-  const r = fx ? D.fantasy.rivalry(a, b) : I.rivalry(a, b, sport, mode), n = r.w + r.l;
+  const r = I.rivalry(a, b, sport, mode), n = r.w + r.l;
   const sname = sport === 'all' ? 'All sports' : SPORT_NAMES[sport];
   const opt = (sel, other) => names.filter((x) => x !== other).map((x) => `<option value="${esc(D.players[x].slug)}"${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const pill = (href, label, on) => `<a class="pill" href="${href}"${on ? ' aria-current="page"' : ''} data-rvnav="1">${label}</a>`;
@@ -354,19 +363,17 @@ function viewRivals(path) {
     <div class="rv-nums"><div><b>${r.w}</b><span>${vs ? plink(a) : 'Wins'}</span></div><i aria-hidden="true"></i><div><b>${r.l}</b><span>${vs ? plink(b) : 'Losses'}</span></div></div>
     ${n ? `<div class="rv-bar" role="img" aria-label="${esc(a)} ${share}%"><div style="width:${share}%"></div></div>` : ''}
     <p class="rv-line">${!vs && n ? `${plink(a)} &amp; ${plink(b)}. ` : ''}${line}${streak ? ` ${streak}.` : ""}</p>
-    ${n ? tiles + `<p class="rv-fine">Close means decided by ${fx ? '5 points or less' : '2 or less, or by 1 goal in Rocket League'}.</p>` : ''}</section>`;
+    ${n ? tiles + `<p class="rv-fine">Close means decided by ${fx ? '5 points or less' : FV && sport === 'all' ? '2 or less, 1 goal in Rocket League or 5 points in fantasy' : '2 or less, or by 1 goal in Rocket League'}.</p>` : ''}</section>`;
   const sportRows = r.bySport.map((x) => { const t = x.w + x.l; return `<div class="rv-sp"><div class="rv-sph">${chip(x.sport)}<b>${x.w}–${x.l}</b></div><div class="rv-bar sm"><div style="width:${Math.round(100 * x.w / t)}%"></div></div></div>`; }).join('');
-  const fr = FV && sport === 'all' && vs && shared.includes('fantasy') ? D.fantasy.rivalry(a, b) : null;
-  const fxLine = fr && fr.w + fr.l ? `<div class="rv-sp"><div class="rv-sph">${chip('fantasy')}<a href="${rivHref(a, b, 'fantasy')}" data-rvnav="1" style="font-weight:800">${fr.w}–${fr.l} →</a></div><p class="mut" style="margin:8px 0 0;font-size:13px">Fantasy is kept apart from the all-sports record.</p></div>` : '';
   const side1 = `<aside class="side-col"><section class="card"><h2>${vs ? 'By sport' : 'Together, by sport'}</h2>
       <div class="legend" style="margin:8px 0 2px"><span><i class="sw" style="background:var(--blue)"></i>${vs ? esc(a) : 'Wins'}</span><span><i class="sw" style="background:var(--orange)"></i>${vs ? esc(b) : 'Losses'}</span></div>
-      ${sportRows || '<p class="mut" style="margin:10px 0 0">No games yet.</p>'}${fxLine}</section></aside>`;
+      ${sportRows || '<p class="mut" style="margin:10px 0 0">No games yet.</p>'}</section></aside>`;
   // game log, from the first player's side
   const log = gameList(r.list.slice().reverse().map((x) => {
     const g = x.g, mates = x.team.filter((m) => m !== a && (vs || m !== b));
     const withTxt = mates.length ? `with ${mates.map(esc).join(', ')} ` : '';
     return `<a class="game" href="${gameHref(g)}" style="text-decoration:none"><span class="wl ${x.won ? 'w' : 'l'}">${x.won ? 'W' : 'L'}</span>
-      <span class="who"><span style="display:block;font-weight:600">${withTxt}vs ${teamCommas(x.opp)}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${dateTxt(g)} · ${esc(gameLabel(g))}${!fx && g.raw.overtime ? ' · OT' : ''}${(fx ? r.close.list.includes(x) : isCloseUI(g)) ? ' · close' : ''}</span></span>
+      <span class="who"><span style="display:block;font-weight:600">${withTxt}vs ${teamCommas(x.opp)}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${dateTxt(g)} · ${esc(gameLabel(g))}${!isFx(g) && g.raw.overtime ? ' · OT' : ''}${r.close.list.includes(x) ? ' · close' : ''}</span></span>
       <span class="sc">${scoreTxt(x)}</span></a>`;
   }), 10);
   const big = (x, who) => x ? `<a class="rv-big" href="${gameHref(x.g)}"><span class="mut">${esc(who)}'s biggest win</span><b>${scoreTxt(x.won ? x : { g: x.g, mine: x.theirs, theirs: x.mine })}</b><span class="mut">${esc(SPORT_NAMES[x.g.sport])} · ${dateTxt(x.g)} · ${esc(gameLabel(x.g))}</span></a>` : '';
@@ -374,7 +381,7 @@ function viewRivals(path) {
   const flip = fx ? '' : `<section class="card rv-flip"><h3>${vs ? 'What about as teammates?' : 'And against each other?'}</h3>
     <p style="margin:8px 0 14px">${otherN ? (vs ? `${esc(a)} and ${esc(b)} are <b>${r.other.w}–${r.other.l}</b> on the same team${sport === 'all' ? '' : ' in ' + sportWord(sport)}.` : `Head to head, ${esc(a)} is <b>${r.other.w}–${r.other.l}</b> against ${esc(b)}${sport === 'all' ? '' : ' in ' + sportWord(sport)}.`) : (vs ? 'They haven\'t been on the same team yet.' : 'They haven\'t played each other yet.')}</p>
     ${otherN ? `<a class="pill rv-go" href="${rivHref(a, b, sport, vs ? 'with' : 'vs')}" data-rvnav="1">See ${vs ? 'them together' : 'the head-to-head'} →</a>` : ''}</section>`;
-  const tops = (fx ? D.fantasy.topRivalries(6) : I.topRivalries(sport, 6)).map((t) => `<a class="rv-row${(t.a === a && t.b === b) || (t.a === b && t.b === a) ? ' on' : ''}" href="${rivHref(t.a, t.b, sport, 'vs')}" data-rvnav="1"><span><b>${esc(t.a)}</b> vs <b>${esc(t.b)}</b></span><span class="mut">${t.aw}–${t.bw} · ${t.n} games</span></a>`).join('');
+  const tops = I.topRivalries(sport, 6).map((t) => `<a class="rv-row${(t.a === a && t.b === b) || (t.a === b && t.b === a) ? ' on' : ''}" href="${rivHref(t.a, t.b, sport, 'vs')}" data-rvnav="1"><span><b>${esc(t.a)}</b> vs <b>${esc(t.b)}</b></span><span class="mut">${t.aw}–${t.bw} · ${t.n} games</span></a>`).join('');
   const side2 = `<aside class="side-col">${flip}${r.bestA || r.bestB ? `<section class="card"><h2>Biggest wins</h2>${vs ? big(r.bestA, a) + big(r.bestB, b) : big(r.bestA, a + ' & ' + b)}</section>` : ''}
     <section class="card"><h2>Most-played rivalries</h2><p class="mut" style="margin:6px 0 6px;font-size:14px">${sname}, by games against each other.</p>${tops}</section></aside>`;
   return `<section class="fade"><p class="kick">Head to head · any two players</p><h1>Rivalries</h1>${picker}
@@ -382,7 +389,6 @@ function viewRivals(path) {
     <div class="row rv-grid"><section class="card main-col"><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:baseline"><h2>Every game</h2>${log ? `<span class="badge blue">From ${esc(a)}'s side</span>` : ''}</div>
       ${log ? `<p class="mut" style="margin:6px 0 4px;font-size:15px">Newest first. Scores show ${esc(a)}'s team first. Tap a game to open it.</p>` : ''}${log || `<p class="mut" style="margin:8px 0 0">No games ${vs ? 'against each other' : 'together'} yet.</p>`}</section>${side2}</div></section>`;
 }
-const isCloseUI = (g) => margin(g) !== null && margin(g) <= (g.sport === 'rocketleague' ? 1 : 2);
 
 /* ---------- Players ---------- */
 function viewPlayers() {
@@ -443,8 +449,8 @@ function viewPlayer(path) {
   const recent = p.results.slice(-6).reverse().map((r) => {
     const g = r.g, link = gameHref(g);
     return `<a class="game" href="${link}" style="text-decoration:none"><span class="wl ${r.won ? 'w' : 'l'}">${r.won ? 'W' : 'L'}</span>
-      <span class="who"><span style="display:block;font-weight:600">${r.team.length > 1 ? 'with ' + esc(r.team.filter((n) => n !== p.name).join(', ')) + ' ' : ''}vs ${teamCommas(r.opp)}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${esc(g.stage || 'game ' + g.num)} · ${S.fmtDate(g.date)}</span></span>
-      <span class="sc">${r.mine}–${r.theirs}</span></a>`;
+      <span class="who"><span style="display:block;font-weight:600">${r.team.length > 1 ? 'with ' + esc(r.team.filter((n) => n !== p.name).join(', ')) + ' ' : ''}vs ${isFx(g) ? esc(r.opp[0]) : teamCommas(r.opp)}</span><span class="mut" style="font-size:13px">${esc(SPORT_NAMES[g.sport])} · ${isFx(g) ? `${esc(gameLabel(g))} · ${g.season}` : `${esc(g.stage || 'game ' + g.num)} · ${S.fmtDate(g.date)}`}</span></span>
+      <span class="sc">${scoreTxt(r)}</span></a>`;
   }).join('');
   const badges = p.badges.length ? p.badges.map((b) => `<span class="badge ${b.kind}">${esc(b.text)}</span>`).join('') : '<span class="mut">None yet. Win something.</span>';
   return `<section class="fade"><a class="back" href="#players">← All players</a>
@@ -1046,24 +1052,11 @@ $view.addEventListener('toggle', (e) => {
 }, true);
 $view.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('mfilters')) M.open = e.target.open; }, true);
 
-// Fantasy joins the other sports here: a board, a rating, streaks, records and awards under the key
-// "fantasy". It stays out of p.results, so overall records and the all-sports pages don't change.
+// Fantasy joins the other sports: see join() in fantasy.js for what it adds to
 function addFantasy(log) {
   const F = window.Fantasy.build(log);
-  const strangers = F.crew.filter((n) => !D.players[n]);
-  if (strangers.length) throw new Error(`fantasy.json names people without a player page: ${strangers.join(', ')}`);
-  D.fantasy = F;
-  F.board.forEach((b, i) => { D.players[b.name].sports.fantasy = { ...b, rank: i + 1, of: F.board.length }; });
-  D.boards.fantasy = F.board.map((b) => ({ p: D.players[b.name], s: D.players[b.name].sports.fantasy }));
-  F.crew.forEach((n) => { I.streaks[n].fantasy = F.streaks[n]; });
-  F.seasons.filter((s) => s.done).forEach((s) => {
-    const badge = (n, kind, text) => { if (D.players[n]) D.players[n].badges[kind === 'gold' ? 'unshift' : 'push']({ kind, text: `${text} · Fantasy, ${s.season}` }); };
-    badge(s.champion, 'gold', 'Champion'); badge(s.runnerUp, 'plain', 'Runner-up');
-  });
-  I.ratings.R.fantasy = F.ratings.R; I.records.fantasy = F.records; I.awards.fantasy = F.awards;
-  const recordsIn = I.recordsIn;
-  I.recordsIn = (g) => (isFx(g) ? F.recordsIn(g) : recordsIn(g));
-  FV = window.FantasyViews(F, { esc, plink, rec, pctTxt, signed, delta, rdiff, formDots, chip, gameList, recordBadges, rivHref, ratingCard, scoreTxt, notFound, hints, S, FIRST_GAMES, FIRST_SESSIONS, switcher: sportSwitcher, player: (n) => D.players[n] });
+  window.Fantasy.join(D, I, F);
+  FV = window.FantasyViews(F, { esc, plink, rec, pctTxt, signed, delta, rdiff, formDots, chip, gameList, recordBadges, rivHref, ratingCard, scoreTxt, notFound, hints, sessToggle, isShut: (id) => closed.has(id), S, FIRST_GAMES, FIRST_SESSIONS, switcher: sportSwitcher, player: (n) => D.players[n] });
 }
 
 const load = (f) => fetch(f, { cache: 'no-cache' }).then((r) => r.json());

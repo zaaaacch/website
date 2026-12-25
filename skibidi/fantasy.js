@@ -4,7 +4,8 @@
 //    rating, standing and matchup, but never get a page, a leaderboard spot, a record or an award.
 //  - a manager's record is the regular season, the way fantasy leagues keep it. Ratings, streaks and
 //    head-to-heads also count the postseason.
-//  - fantasy never adds to anyone's overall record, Iron Man or the "all sports" rivalries.
+//  - join() adds fantasy to everything labelled "overall" or "all sports": records, streaks,
+//    head-to-heads, rivalries, titles and Iron Man, postseason included.
 (function (root) {
   const START = 1000, K = 32;   // same ladder as insights.js
   const CLOSE = 5;              // a matchup decided by 5 points or less
@@ -17,6 +18,13 @@
   const margin = (g) => (g.score ? r2(Math.abs(g.score[0] - g.score[1])) : null);
   const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
   const gameSlug = (g) => `fantasy-${g.season}-w${g.week}-${g.teams.map((t) => slug(t[0])).join('-')}`;
+
+  // a week counts as played on its Monday: week 1 ends the Monday after Labor Day
+  function weekDate(season, week) {
+    const d = new Date(Date.UTC(season, 8, 1));
+    d.setUTCDate(1 + (8 - d.getUTCDay()) % 7 + 7 * week);
+    return d.toISOString().slice(0, 10);
+  }
 
   // current streak (minus = losses), longest runs and the last five
   function runs(results) {
@@ -34,7 +42,7 @@
     const games = log.games.map((x) => {
       const session = seasons.find((s) => s.season === x.season);
       return {
-        season: x.season, week: x.week, session, sport: 'fantasy', stage: x.round === 'Regular season' ? '' : x.round, teams: x.teams.map((n) => [n]),
+        season: x.season, week: x.week, date: weekDate(x.season, x.week), session, sport: 'fantasy', stage: x.round === 'Regular season' ? '' : x.round, teams: x.teams.map((n) => [n]),
         score: x.score || null, winner: x.winner || (x.score[0] === x.score[1] ? 0 : x.score[0] > x.score[1] ? 1 : 2), projected: x.projected || null,
         best: x.best || null, bench: x.bench || null, left: x.left || null, estimated: !!x.estimated,
         post: x.round !== 'Regular season', playoff: PLAYOFFS.includes(x.round)
@@ -181,6 +189,71 @@
     return { seasons, games, crew, board, results, streaks, records, awards, totals, rivalry, topRivalries, ratings: { R, deltas, START }, stars: log.stars || {}, recordsIn: (g) => byGame.get(g.id) || [] };
   }
 
-  const api = { build, isGuest, margin, gameSlug, runs, CLOSE, START };
+  /* ---------- fantasy joins the other sports ---------- */
+  // D and I are what Stats.build and Insights.build return; both are updated in place.
+  function join(D, I, F) {
+    const strangers = F.crew.filter((n) => !D.players[n]);
+    if (strangers.length) throw new Error(`fantasy.json names people without a player page: ${strangers.join(', ')}`);
+    // by date; on the same day the week comes first, since it started days earlier
+    const fx = (r) => (r.g.sport === 'fantasy' ? 0 : 1);
+    const inOrder = (a, b) => (a.g.date < b.g.date ? -1 : a.g.date > b.g.date ? 1 : fx(a) - fx(b) || a.g.order - b.g.order);
+    const played = Object.fromEntries(Object.values(D.players).map((p) => [p.name, p.results.length]));
+    D.fantasy = F;
+    F.board.forEach((b, i) => {
+      const p = D.players[b.name], mine = F.results[b.name];
+      p.sports.fantasy = { ...b, rank: i + 1, of: F.board.length };
+      p.results = p.results.concat(mine).sort(inOrder);
+      p.w += mine.filter((r) => r.won).length; p.l = p.results.length - p.w;
+      mine.forEach((r) => {
+        const o = r.opp[0];
+        if (isGuest(o)) return;
+        const h = p.h2h[o] || (p.h2h[o] = { w: 0, l: 0, last: '' });
+        r.won ? h.w++ : h.l++;
+        if (r.g.date > h.last) h.last = r.g.date;
+      });
+      I.streaks[b.name].fantasy = F.streaks[b.name];
+      I.streaks[b.name].all = runs(p.results);
+    });
+    D.boards.fantasy = F.board.map((b) => ({ p: D.players[b.name], s: D.players[b.name].sports.fantasy }));
+    F.seasons.filter((s) => s.done).forEach((s) => {
+      const champ = D.players[s.champion], second = D.players[s.runnerUp];
+      if (champ) { champ.titles.push({ date: s.games[s.games.length - 1].date, sport: 'fantasy', with: [] }); champ.badges.unshift({ kind: 'gold', text: `Champion · Fantasy, ${s.season}` }); }
+      if (second) second.badges.push({ kind: 'plain', text: `Runner-up · Fantasy, ${s.season}` });
+    });
+    I.ratings.R.fantasy = F.ratings.R; I.records.fantasy = F.records; I.awards.fantasy = F.awards;
+    const iron = I.awards.overall.find((a) => a.title === 'Iron Man');
+    if (iron) {
+      const n = (p) => played[p.name] + (F.results[p.name] || []).length, most = Math.max(...Object.values(D.players).map(n));
+      Object.assign(iron, { value: most, text: `${most} games`, names: Object.values(D.players).filter((p) => n(p) === most).map((p) => p.name) });
+    }
+
+    const base = { recordsIn: I.recordsIn, rivalry: I.rivalry, topRivalries: I.topRivalries };
+    I.recordsIn = (g) => (g.sport === 'fantasy' ? F.recordsIn(g) : base.recordsIn(g));
+    I.rivalry = (a, b, sport = 'all', mode = 'vs') => {
+      if (sport === 'fantasy') return F.rivalry(a, b);
+      const r = base.rivalry(a, b, sport, mode);
+      if (sport !== 'all') return r;
+      const f = F.rivalry(a, b);
+      // nobody shares a fantasy team, so "together" only gains the against-each-other count
+      if (mode === 'with') return { ...r, other: { w: r.other.w + f.w, l: r.other.l + f.l }, otherCount: r.otherCount + f.list.length };
+      const list = r.list.concat(f.list).sort(inOrder), close = r.close.list.concat(f.close.list);
+      return { ...r, list, w: r.w + f.w, l: r.l + f.l, bySport: r.bySport.concat(f.bySport), close: { list: close, w: r.close.w + f.close.w, l: r.close.l + f.close.l },
+        current: runs(list).current, last: list.length ? list[list.length - 1].g : null,
+        // fantasy margins are on another scale, so the biggest win is a fantasy one only when there's no other
+        bestA: r.bestA || f.bestA, bestB: r.bestB || f.bestB };
+    };
+    I.topRivalries = (sport = 'all', limit = 6) => {
+      if (sport === 'fantasy') return F.topRivalries(limit);
+      if (sport !== 'all') return base.topRivalries(sport, limit);
+      const sum = {};
+      base.topRivalries('all', Infinity).concat(F.topRivalries(Infinity)).forEach((t) => {
+        const r = sum[`${t.a}|${t.b}`] || (sum[`${t.a}|${t.b}`] = { a: t.a, b: t.b, aw: 0, bw: 0, n: 0 });
+        r.aw += t.aw; r.bw += t.bw; r.n += t.n;
+      });
+      return Object.values(sum).sort((x, y) => y.n - x.n || Math.abs(x.aw - x.bw) - Math.abs(y.aw - y.bw) || (x.a + x.b).localeCompare(y.a + y.b)).slice(0, limit);
+    };
+  }
+
+  const api = { build, join, isGuest, margin, gameSlug, runs, CLOSE, START };
   if (typeof module !== 'undefined') module.exports = api; else root.Fantasy = api;
 })(this);
