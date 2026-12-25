@@ -1,7 +1,7 @@
 // Fantasy football: turns fantasy.json into standings, ratings, streaks, records and awards.
 // Same rule as the other sports: everything is worked out from the matchups, nothing is typed in.
-//  - "Guest N" is a league manager outside the crew. Guests count in every rating, standing and
-//    matchup, but never get a page, a leaderboard spot, a record or an award.
+//  - `guests` in the log are league managers outside the crew. They're shown by name and count in every
+//    rating, standing and matchup, but never get a page, a leaderboard spot, a record or an award.
 //  - a manager's record is the regular season, the way fantasy leagues keep it. Ratings, streaks and
 //    head-to-heads also count the postseason.
 //  - fantasy never adds to anyone's overall record, Iron Man or the "all sports" rivalries.
@@ -10,11 +10,12 @@
   const CLOSE = 5;              // a matchup decided by 5 points or less
   const FULL_SEASON = 14;       // awards need one full regular season
   const PLAYOFFS = ['First round', 'Semifinal', 'Championship'];
-  const isGuest = (n) => /^guest \d+$/i.test(n);
+  let guests = new Set();       // from the log being built
+  const isGuest = (n) => guests.has(n);
   const sum = (a) => a.reduce((x, y) => x + y, 0);
   const r2 = (n) => Math.round(n * 100) / 100;
   const margin = (g) => (g.score ? r2(Math.abs(g.score[0] - g.score[1])) : null);
-  const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
   const gameSlug = (g) => `fantasy-${g.season}-w${g.week}-${g.teams.map((t) => slug(t[0])).join('-')}`;
 
   // current streak (minus = losses), longest runs and the last five
@@ -25,6 +26,7 @@
   }
 
   function build(log) {
+    guests = new Set(log.guests || []);
     /* ---------- seasons and matchups ---------- */
     const seasons = log.seasons.slice().sort((a, b) => a.season - b.season).map((s) => ({
       season: s.season, id: `fantasy-${s.season}`, sport: 'fantasy', date: `${s.season}-09-01`, lineups: !!s.lineups, teams: s.teams.map((t) => ({ ...t }))

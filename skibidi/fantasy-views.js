@@ -10,13 +10,13 @@
     const one = (n) => (n == null ? '—' : n.toFixed(1));
     const two = (n) => (n == null ? '–' : n.toFixed(2));
     const mgr = (n, linked = true) => (FX.isGuest(n) ? `<span class="guest">${esc(n)}</span>` : linked ? plink(n) : esc(n));
-    const initials = (n) => (FX.isGuest(n) ? '<span class="av sm ghost" aria-hidden="true">?</span>' : `<span class="av sm">${esc(h.player(n).initials)}</span>`);
+    const initials = (n) => (FX.isGuest(n) ? `<span class="av sm ghost" aria-hidden="true">${esc(/^unknown/i.test(n) ? '?' : n.slice(0, 2).toUpperCase())}</span>` : `<span class="av sm">${esc(h.player(n).initials)}</span>`);
     const seasonHref = (s, week) => `#${s.id}${week ? '/w' + week : ''}`;
     const teamIn = (s, n) => s.teams.find((t) => t.manager === n) || {};
     const ordinal = (n) => (n && Number.isFinite(n) ? n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : '—');
     const label = (g) => (g.stage ? `${esc(g.stage)} · week ${g.week}` : `Week ${g.week}`);
     const player3 = (p) => `${esc(p[0])}\u00a0${p[2]}`;
-    const guestNote = 'Guests are league managers from outside the crew. They count in the ratings and matchups, but have no page and hold no records.';
+    const guestNote = 'Names in gray are league managers from outside the crew. They count in the ratings and matchups, but have no page and hold no records.';
     const newest = F.seasons[F.seasons.length - 1];
     const ratingCell = (n) => { const x = F.ratings.R[n]; return `<span class="rt"><b>${Math.round(x.now)}</b>${delta(x.lastSessionDelta, x.now)}</span>`; };
 
@@ -113,7 +113,7 @@
           <div class="scroll wide ranked"><table><thead><tr><th scope="col" style="width:7%">#</th><th scope="col">Manager</th><th scope="col" class="num">Record</th><th scope="col" class="num">PPG</th><th scope="col" class="num">Points</th><th scope="col" class="num">Against</th><th scope="col" class="num">Luck</th><th scope="col" class="num">Seed</th></tr></thead><tbody>${rows}</tbody></table></div><p class="swipe">Swipe the table for points, luck and seed →</p></section>
         ${bracket(s)}
         <section class="card" style="margin-top:20px"><div class="session-head"><h2>Week ${week}</h2><label class="rv-sel scope fx-week"><span class="mlab">Week</span><select data-scope>${s.weeks.map((w) => `<option value="${seasonHref(s, w)}"${w === week ? ' selected' : ''}>Week ${w}${s.games.find((g) => g.week === w).post ? ' · playoffs' : ''}</option>`).join('')}</select></label></div>${games.map((g) => matchRow(g)).join('')}</section>
-        <section class="card" style="margin-top:20px"><h2>Best and worst of ${s.season}</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Across the whole league, guests included.</p><div class="recs">${recs}</div></section></section>`;
+        <section class="card" style="margin-top:20px"><h2>Best and worst of ${s.season}</h2><p class="mut" style="margin:6px 0 4px;font-size:15px">Across the whole league.</p><div class="recs">${recs}</div></section></section>`;
     }
 
     /* ---------- one matchup ---------- */

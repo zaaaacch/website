@@ -157,8 +157,8 @@ iframe{width:390px;height:700px;border:1px solid #ccc;margin-top:12px;background
   /* ---------- fantasy football ---------- */
   group('Fantasy football');
   const near = (a, b, by = 0.011) => Math.abs(a - b) <= by;
-  test('Everyone named in fantasy.json has a player page or is a numbered guest', flog.games.flatMap((g) => g.teams).every((n) => Fantasy.isGuest(n) || D.players[n]));
-  test('Guests get no board spot, record, award or team name', F.board.every((b) => !Fantasy.isGuest(b.name)) && F.records.every((r) => r.holders.every((x) => !Fantasy.isGuest(x.name))) && F.awards.every((a) => !a.names.some(Fantasy.isGuest)) && flog.seasons.every((s) => s.teams.every((t) => !Fantasy.isGuest(t.manager) || (!t.team && !t.also))));
+  test('Everyone named in fantasy.json has a player page or is a listed guest', flog.games.flatMap((g) => g.teams).every((n) => Fantasy.isGuest(n) || D.players[n]));
+  test('Guests get no player page, board spot, record or award', flog.guests.every((n) => !D.players[n]) && F.board.every((b) => !Fantasy.isGuest(b.name)) && F.records.every((r) => r.holders.every((x) => !Fantasy.isGuest(x.name))) && F.awards.every((a) => !a.names.some(Fantasy.isGuest)));
   test('Nobody plays twice in a week', new Set(F.games.flatMap((g) => g.teams.map((t) => `${g.season}/${g.week}/${t[0]}`))).size === F.games.length * 2);
   const fbad = [];
   F.seasons.forEach((s) => {

@@ -4,10 +4,9 @@
     python tools/build_fantasy.py EXPORT_FOLDER MANAGERS_FILE
 
 EXPORT_FOLDER  the unzipped export (it has a csv/ folder inside)
-MANAGERS_FILE  who each league manager is on the site. It holds real names, so it stays out of this
-               repo. {"crew": {"Full Name": "Site name"}, "guests": ["Full Name", ...],
-               "hide_team_names": [...]}. Guests come out as "Guest 1", "Guest 2" in list order, so
-               only ever add to the end. Their names and team names are never written.
+MANAGERS_FILE  who each league manager is on the site. It holds full names, so it stays out of this
+               repo. {"crew": {"Full Name": "Site name"}, "guests": {"Full Name": "First name"},
+               "hide_team_names": [...]}. Guests are shown by name but get no player page.
 
 Writes fantasy.json (seasons and every matchup) and fantasy/YEAR.json (drafts and weekly lineups,
 loaded only when a page needs them). It stops without writing if the numbers don't add up.
@@ -43,7 +42,7 @@ def main(export, managers_file):
             return list(csv.DictReader(f))
     with open(managers_file, encoding='utf-8') as f:
         who = json.load(f)
-    guests = {n: 'Guest %d' % (i + 1) for i, n in enumerate(who['guests'])}
+    guests = who['guests']
     hidden = set(who.get('hide_team_names', []))
     errors = []
 
@@ -59,6 +58,8 @@ def main(export, managers_file):
     if errors:
         sys.exit('\n'.join(errors))
     crew = set(who['crew'].values())
+    if crew & set(guests.values()):
+        sys.exit('A guest has the same name as someone in the crew')
 
     lineups = collections.defaultdict(list)
     for r in table('player-weeks.csv'):
@@ -113,12 +114,11 @@ def main(export, managers_file):
         if [wins[key + ('w',)], wins[key + ('l',)]] != [int(r['Wins']), int(r['Losses'])]:
             errors.append('%s slot %s: matchups give a different record than the standings' % (r['Season'], r['Slot']))
         t = {'manager': manager[key], 'points_for': num(r['Points for']), 'points_against': num(r['Points against'])}
-        if t['manager'] in crew:
-            if r['Team'] not in hidden:
-                t['team'] = r['Team']
-            old = [n for n in info[key]['All team names that season'].split(' / ') if n and n != r['Team'] and n not in hidden]
-            if old:
-                t['also'] = old
+        if r['Team'] not in hidden:
+            t['team'] = r['Team']
+        old = [n for n in info[key]['All team names that season'].split(' / ') if n and n != r['Team'] and n not in hidden]
+        if old:
+            t['also'] = old
         if r['Playoff seed']:
             t['seed'] = int(r['Playoff seed'])
         if r['Final place']:
@@ -148,7 +148,7 @@ def main(export, managers_file):
 
     dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(ROOT, 'fantasy.json'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('{"schema_version":1,\n"seasons":[\n')
+        f.write('{"schema_version":1,\n"guests":%s,\n"seasons":[\n' % dump(list(guests.values())))
         f.write(',\n'.join('{"season":%d,"lineups":%s,"teams":[\n%s]}' % (s, dump(any(k[0] == s for k in lineups)), ',\n'.join(map(dump, ts))) for s, ts in sorted(seasons.items())))
         f.write('],\n"stars":{\n' + ',\n'.join('%s:%s' % (dump(m), dump(v)) for m, v in top.items()))
         f.write('},\n"games":[\n' + ',\n'.join(map(dump, games)) + ']}\n')
