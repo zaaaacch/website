@@ -10190,6 +10190,27 @@
           ],
           "status": "played",
           "include_in_scoring": true
+        },
+        {
+          "game": 6,
+          "stage": "",
+          "teams": [
+            [
+              "Dominic",
+              "Cooper"
+            ],
+            [
+              "Liam",
+              "Ryker"
+            ]
+          ],
+          "winner": 1,
+          "score": [
+            11,
+            7
+          ],
+          "status": "played",
+          "include_in_scoring": true
         }
       ]
     }
