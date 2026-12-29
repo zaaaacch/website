@@ -10127,6 +10127,27 @@
           ],
           "status": "played",
           "include_in_scoring": true
+        },
+        {
+          "game": 3,
+          "stage": "",
+          "teams": [
+            [
+              "Dominic",
+              "Cooper"
+            ],
+            [
+              "Jack",
+              "Kai"
+            ]
+          ],
+          "winner": 1,
+          "score": [
+            11,
+            5
+          ],
+          "status": "played",
+          "include_in_scoring": true
         }
       ]
     }
