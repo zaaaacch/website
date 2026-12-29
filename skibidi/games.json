@@ -10079,6 +10079,56 @@
           "game": 14
         }
       ]
+    },
+    {
+      "id": "2026-12-28-pickleball-01",
+      "date": "2026-12-28",
+      "sport": "pickleball",
+      "format": "Doubles",
+      "games": [
+        {
+          "game": 1,
+          "stage": "",
+          "teams": [
+            [
+              "Dominic",
+              "Cooper"
+            ],
+            [
+              "Clay",
+              "Dylan"
+            ]
+          ],
+          "winner": 2,
+          "score": [
+            9,
+            11
+          ],
+          "status": "played",
+          "include_in_scoring": true
+        },
+        {
+          "game": 2,
+          "stage": "",
+          "teams": [
+            [
+              "Liam",
+              "Ryker"
+            ],
+            [
+              "Kai",
+              "Jack"
+            ]
+          ],
+          "winner": 1,
+          "score": [
+            12,
+            10
+          ],
+          "status": "played",
+          "include_in_scoring": true
+        }
+      ]
     }
   ]
 }
