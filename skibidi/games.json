@@ -10148,6 +10148,27 @@
           ],
           "status": "played",
           "include_in_scoring": true
+        },
+        {
+          "game": 4,
+          "stage": "",
+          "teams": [
+            [
+              "Clay",
+              "Dylan"
+            ],
+            [
+              "Ryker",
+              "Liam"
+            ]
+          ],
+          "winner": 2,
+          "score": [
+            8,
+            11
+          ],
+          "status": "played",
+          "include_in_scoring": true
         }
       ]
     }
