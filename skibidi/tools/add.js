@@ -19,11 +19,19 @@
 //   applies to the games below it. "games" goes back to no stage.
 // - Scores read left to right. "Jack/Liam forfeit Zach/Steven" means Zach and Steven forfeited.
 // - ? is someone nobody can name: ?/?
-// - Basketball in 1s and 2s: a "points: Jack 6, Ian 7" line under a game logs each player's points.
-//   Shot logs and 2s-and-3s games still go in by hand (see UPDATING.md).
+// - Basketball: these lines go under the game they describe.
+//     points: Jack 6, Ian 7              each player's points, when there is no shot log
+//     shots: Ian 2, Cooper x1, Ian 1     every shot in order; x is a miss. Repeat the line for a long game.
+//     makes only                         misses weren't logged, so leave the game out of FG %
+//     values: 2s and 3s                  scored in 2s and 3s (the default is 1s and 2s)
+//     team names: Dream Team, Team Cooper
+//     history only                       show it in Matches, count it for nobody
+//   Box scores and running scores are worked out from the shots, which must add up to the final score.
+//   A game from the Hoops scorebook comes out in this format from tools/tracker_recap.js.
 // Champions, runners-up and the round robin table are worked out by the site.
 const fs = require('fs'), path = require('path');
 const GAMES = path.join(__dirname, '..', 'games.json');
+const POINTS_KEPT = 47 / 87; // how the Dec 30, 2025 game converted from 2s and 3s to 1s and 2s
 const STAGES = ['round robin', 'play-in', 'quarterfinal', 'semifinal', 'final', 'scrimmage', 'pickup'];
 
 function parse(text, known) {
@@ -63,6 +71,28 @@ function parse(text, known) {
       });
       return;
     }
+    const extra = /^(?:(shots|values|team names):\s*(.+)|(makes only|history only))$/i.exec(body);
+    if (extra) {
+      const g = games[games.length - 1], kind = (extra[1] || extra[3]).toLowerCase();
+      if (!g || head.sport !== 'basketball') { problems.push(`${where}: a "${kind}" line goes under a basketball game`); return; }
+      if (kind === 'makes only') g.misses_tracked = false;
+      else if (kind === 'history only') Object.assign(g, { history_only: true, include_in_scoring: false });
+      else if (kind === 'team names') {
+        g.team_names = extra[2].split(',').map((s) => s.trim());
+        if (g.team_names.length !== 2) problems.push(`${where}: give two team names`);
+      } else if (kind === 'values') {
+        if (/^2s and 3s$/i.test(extra[2])) g.point_values = [2, 3];
+        else if (!/^1s and 2s$/i.test(extra[2])) problems.push(`${where}: values are "1s and 2s" or "2s and 3s"`);
+      } else {
+        g.events = g.events || [];
+        extra[2].split(',').forEach((p) => {
+          const m = /^(.+?)\s+(x?)([123])$/i.exec(p.trim());
+          if (!m) { problems.push(`${where}: can't read the shot "${p.trim()}"`); return; }
+          g.events.push({ shot: g.events.length + 1, player: names(m[1], where)[0], team: 0, value: +m[3], made: !m[2], score_after: null });
+        });
+      }
+      return;
+    }
     const m = /^(.+?)\s+(?:(\d+)\s*[-–]\s*(\d+)|(forfeit))\s+(.+)$/i.exec(body);
     if (!m) { problems.push(`${where}: can't read "${body}"`); return; }
     const teams = [names(m[1], where), names(m[5], where)];
@@ -77,14 +107,52 @@ function parse(text, known) {
     if (note) g.note = note;
     games.push(g);
   });
+  if (head && head.sport === 'basketball') games.forEach((g, i) => finishBasketball(g, `game ${i + 1}`, problems));
   if (!games.length) problems.push('no games found');
   if (!format) {
     const has = (s) => games.some((g) => g.stage === s), size = games.length ? Math.max(...games.flatMap((g) => g.teams.map((t) => t.length))) : 0;
+    const aSide = games.length ? Math.max(...games.map((g) => Math.min(...g.teams.map((t) => t.length)))) : 0; // the bigger side may just have subs
     const po = has('final') || has('semifinal') || has('play-in');
-    const kind = has('round robin') ? `round robin${po ? ' and playoffs' : ''}` : po ? 'playoffs' : 'games';
-    format = head && head.sport === 'pickleball' ? `${size === 1 ? 'Singles' : 'Doubles'} ${kind}` : head && head.sport === 'basketball' ? `${size}v${size} basketball, 1s and 2s` : 'Private matches, mixed teams';
+    const kind = has('round robin') ? `round robin${po ? ' and playoffs' : ''}` : po ? 'playoffs' : '';
+    format = head && head.sport === 'pickleball' ? `${size === 1 ? 'Singles' : 'Doubles'} ${kind}`.trim() : head && head.sport === 'basketball' ? games.every((g) => !g.players) ? 'Final score only' : `${aSide}v${aSide} basketball, ${games.some((g) => g.point_values) ? '2s and 3s' : '1s and 2s'}` : 'Private matches, mixed teams';
   }
   return { ...head, format, games, problems };
+}
+
+// Fills in what the shots say: sides, running score and box score. Checks them against the final score.
+function finishBasketball(g, where, problems) {
+  const vals = g.point_values || [1, 2], deep = vals[0] === 2;
+  if (g.events) {
+    if (g.players) problems.push(`${where}: give points or shots, not both`);
+    if (g.misses_tracked === false && g.events.some((e) => !e.made)) problems.push(`${where}: says "makes only" but has misses`);
+    if (g.misses_tracked !== false && g.events.every((e) => e.made)) problems.push(`${where}: every shot went in. If misses weren't logged, add a "makes only" line`);
+    const box = {}, run = [0, 0], keys = deep ? ['made_2', 'made_3'] : ['one', 'two'];
+    g.teams.flat().forEach((n) => {
+      box[n] = { points: 0 };
+      if (deep) keys.forEach((k) => { box[n][k] = 0; });
+      else if (g.misses_tracked !== false) Object.assign(box[n], { fgm: 0, fga: 0, one_made: 0, one_attempted: 0, two_made: 0, two_attempted: 0 });
+    });
+    g.events.forEach((e) => {
+      const side = g.teams.findIndex((t) => t.includes(e.player)), k = vals.indexOf(e.value), b = box[e.player];
+      if (side < 0) { problems.push(`${where} shot ${e.shot}: ${e.player} isn't on either team`); return; }
+      if (k < 0) { problems.push(`${where} shot ${e.shot}: a ${e.value} in a game scored in ${vals[0]}s and ${vals[1]}s`); return; }
+      e.team = side + 1;
+      if (e.made) { run[side] += e.value; b.points += e.value; }
+      if (deep) b[keys[k]] += e.made ? 1 : 0;
+      else if ('fga' in b) { b.fga++; b[`${keys[k]}_attempted`]++; if (e.made) { b.fgm++; b[`${keys[k]}_made`]++; } }
+      e.score_after = run.slice();
+    });
+    if (g.score && String(run) !== String(g.score)) problems.push(`${where}: the shots add up to ${run.join('-')}, not ${g.score.join('-')}`);
+    // the box score goes above the long shot list
+    const ev = g.events; delete g.events; g.players = box; g.events = ev;
+  } else if (g.misses_tracked === false) problems.push(`${where}: "makes only" needs a shots line`);
+  else if (deep && g.players) problems.push(`${where}: a 2s and 3s game needs its shots, or just the final score with no points line`);
+  else if (deep && g.score && !g.history_only) {
+    const w = g.winner - 1, o = g.score.map((x) => Math.round(x * POINTS_KEPT));
+    if (o[w] <= o[1 - w]) o[w] = o[1 - w] + 1;
+    g.overall_score = o;
+    g.overall_score_source = `Estimated: ${g.score.join('-')} scaled by how the Dec 30, 2025 game converted (87 points became 47).`;
+  }
 }
 
 function add(log, r, append) {

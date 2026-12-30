@@ -9,9 +9,11 @@ Run these from the `skibidi/` folder, with Node and Python installed.
 
 1. `git pull`. `games.json` is the source of truth.
 2. Add the games:
-   - **Pickleball, or basketball in 1s and 2s without a shot log:** write the recap to a text file outside the repo and run `node tools/add.js recap.txt`. The format is at the top of `tools/add.js`. It refuses misspelled names. Add `--dry-run` to look first, `--append` for more games in a session that is already logged, and `--new Sam` for a first-time player.
+   - **Pickleball and basketball:** write the recap to a text file outside the repo and run `node tools/add.js recap.txt`. The format is at the top of `tools/add.js`, and it covers shot logs, 2s and 3s, and final scores only. It refuses misspelled names and shots that don't add up to the score. Add `--dry-run` to look first, `--append` for more games in a session that is already logged, and `--new Sam` for a first-time player.
    - **Rocket League:** `python tools/ballchasing_sync.py` on zach's PC (see below).
-   - **Basketball with a shot log, or in 2s and 3s:** append a session to `games.json` by hand, using the shapes below.
+   - **Basketball from the Hoops scorebook (the phone tracker):** `node tools/tracker_recap.js DUMP ID` turns a tracker game into that same recap format, ready for `add.js`.
+
+   Don't type games into games.json by hand: the tools write one format, and `check_games.py` rejects anything else. The shapes below are for reference and for fixing a score.
 3. `node tools/update.js`. It checks the data, refreshes the cache tags in index.html, opens every page at phone size, and prints what changed: new games, standings, records, awards, champions and the top of each Latest games box. Read that list against the recap. If a record should have moved and isn't there, something was logged wrong.
 4. When it says READY, commit `games.json` (and `index.html` if the cache tags changed) and push. Pages redeploys in a minute or two.
 
@@ -41,6 +43,7 @@ Nothing on the site is updated by hand. Records, awards, champions, runners-up, 
 { "game": 1, "stage": "round robin", "teams": [["A","B"],["C","D"]], "winner": 1, "score": [11, 6],
   "status": "played", "include_in_scoring": true }
 ```
+- Every game in every sport has all seven of these fields: `game`, `stage` ("" for none), `teams`, `winner`, `score`, `status`, `include_in_scoring`. `check_games.py` fails if one is missing, or if a game has a field it doesn't know. A new kind of field gets added to its list there and described here.
 - `game` numbers are unique within a session; winner is 1 or 2 (1-based).
 - `stage`: round robin | play-in | semifinal | final | scrimmage | pickup. Play-in, semifinal and final feed the bracket.
 - `status`: played | forfeit | skipped. Forfeits and skipped games never count.

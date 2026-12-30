@@ -8,6 +8,17 @@ from collections import Counter, defaultdict
 
 SPORTS = {"pickleball", "basketball", "rocketleague"}
 PLAYOFF = {"play-in", "quarterfinal", "semifinal", "final"}
+# One format for every game, whatever the sport and wherever it came from. tools/add.js and
+# tools/ballchasing_sync.py write it; anything missing or misspelled is an error.
+CORE = ["game", "stage", "teams", "winner", "score", "status", "include_in_scoring"]
+STAGES = PLAYOFF | {"", "round robin", "scrimmage", "pickup"}
+ANY = set(CORE) | {"note", "format", "title", "score_source", "counts_for_individual_stats", "counts_for_standings", "history_only",
+                   "play_order", "seeds", "qualifier_game", "qualifier_games", "external_opponents", "source"}
+EXTRA = {
+    "pickleball": set(),
+    "basketball": {"players", "events", "point_values", "misses_tracked", "team_names", "overall_score", "overall_score_source", "largest_leads", "lead_changes"},
+    "rocketleague": {"players", "overtime", "overtime_s", "clock_s", "duration_s", "map", "ballchasing_id", "link", "played_at"},
+}
 errors, warns = [], []
 err = lambda m: errors.append(m)
 warn = lambda m: warns.append(m)
@@ -44,6 +55,11 @@ for s in sessions:
         if n > 1: err(f"{sid}: game number {k} used {n} times")
     rr = defaultdict(lambda: [0, 0, 0])
     for g in s.get("games", []):
+        gone = [k for k in CORE if k not in g]
+        if gone: err(f"{where(g)}: missing {', '.join(gone)}")
+        odd = sorted(set(g) - ANY - EXTRA.get(s.get("sport"), set()))
+        if odd: err(f"{where(g)}: unknown field {', '.join(odd)} (see Game shape in UPDATING.md)")
+        if g.get("stage", "") not in STAGES: err(f"{where(g)}: unknown stage '{g.get('stage')}'")
         teams = g.get("teams") or s.get("teams")
         status = g.get("status", "played")
         if not teams or len(teams) != 2: err(f"{where(g)}: needs exactly two teams"); continue
@@ -106,6 +122,10 @@ for s in sessions:
                 if e.get("made"): want[t - 1] += e.get("value", 0)
                 if e.get("score_after") != want: err(f"{where(g)} shot {e.get('shot')}: score_after {e.get('score_after')} should be {want}"); break
                 prev = want
+            for n, b in box.items():
+                made = sum(e.get("value", 0) for e in ev if e.get("made") and e.get("player") == n)
+                if ev and made != b.get("points"): err(f"{where(g)}: {n}'s shots add up to {made}, box score says {b.get('points')}")
+                if ev and "fga" in b and b["fga"] != sum(1 for e in ev if e.get("player") == n): err(f"{where(g)}: {n}'s shots don't match {b['fga']} attempts")
             if ev and prev != g["score"]: err(f"{where(g)}: shot log ends {prev} but final score is {g['score']}")
     for r in s.get("round_robin", []):
         k = tuple(sorted(r["team"]))

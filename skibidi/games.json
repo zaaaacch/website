@@ -33,11 +33,31 @@
       "games": [
         {
           "game": 1,
+          "stage": "",
+          "teams": [
+            [
+              "Kai",
+              "Jonathan",
+              "Ian",
+              "Steven",
+              "Dominic",
+              "Ryker"
+            ],
+            [
+              "Jack",
+              "Clay",
+              "Jadon",
+              "Cooper",
+              "Campbell"
+            ]
+          ],
+          "winner": 1,
           "score": [
             46,
             38
           ],
-          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
           "team_names": [
             "Dream Team",
             "Team Cooper"
@@ -78,11 +98,29 @@
       "games": [
         {
           "game": 1,
+          "stage": "",
+          "teams": [
+            [
+              "Ian",
+              "Steven",
+              "Dominic",
+              "Jonathan"
+            ],
+            [
+              "Cooper",
+              "Jack",
+              "Clay",
+              "Jadon",
+              "Campbell"
+            ]
+          ],
+          "winner": 2,
           "score": [
             39,
             48
           ],
-          "winner": 2,
+          "status": "played",
+          "include_in_scoring": true,
           "team_names": [
             "Dream Team",
             "Team Cooper"
@@ -1016,11 +1054,28 @@
       "games": [
         {
           "game": 1,
+          "stage": "",
+          "teams": [
+            [
+              "Jack",
+              "Ian",
+              "Kai",
+              "Steven"
+            ],
+            [
+              "Jadon",
+              "Cooper",
+              "Ryker",
+              "Clay"
+            ]
+          ],
+          "winner": 2,
           "score": [
             7,
             12
           ],
-          "winner": 2,
+          "status": "played",
+          "include_in_scoring": true,
           "source": "Screenshot of session statistics; FG percentages rounded as displayed. Full shot counts and chronological play-by-play unavailable.",
           "players": {
             "Jack": {
@@ -1056,7 +1111,11 @@
               "fg_percent_displayed": 0
             }
           },
-          "events": null,
+          "events": null
+        },
+        {
+          "game": 2,
+          "stage": "",
           "teams": [
             [
               "Jack",
@@ -1070,15 +1129,14 @@
               "Ryker",
               "Clay"
             ]
-          ]
-        },
-        {
-          "game": 2,
+          ],
+          "winner": 1,
           "score": [
             13,
             5
           ],
-          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
           "largest_leads": [
             8,
             0
@@ -1677,7 +1735,11 @@
               ]
             }
           ],
-          "source": "User-submitted scorekeeper log. Every shot recorded in order; no timestamps or non-shot events.",
+          "source": "User-submitted scorekeeper log. Every shot recorded in order; no timestamps or non-shot events."
+        },
+        {
+          "game": 3,
+          "stage": "",
           "teams": [
             [
               "Jack",
@@ -1691,15 +1753,14 @@
               "Ryker",
               "Clay"
             ]
-          ]
-        },
-        {
-          "game": 3,
+          ],
+          "winner": 1,
           "score": [
             13,
             5
           ],
-          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
           "largest_leads": [
             8,
             2
@@ -2177,24 +2238,11 @@
               ]
             }
           ],
-          "source": "User-submitted scorekeeper log. Every shot recorded in order; no timestamps or non-shot events.",
-          "teams": [
-            [
-              "Jack",
-              "Ian",
-              "Kai",
-              "Steven"
-            ],
-            [
-              "Jadon",
-              "Cooper",
-              "Ryker",
-              "Clay"
-            ]
-          ]
+          "source": "User-submitted scorekeeper log. Every shot recorded in order; no timestamps or non-shot events."
         },
         {
           "game": 4,
+          "stage": "",
           "teams": [
             [
               "Kai",
@@ -2209,11 +2257,13 @@
               "Ian"
             ]
           ],
+          "winner": 1,
           "score": [
             13,
             11
           ],
-          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
           "largest_leads": [
             4,
             1
@@ -6491,11 +6541,28 @@
       "games": [
         {
           "game": 1,
+          "stage": "",
+          "teams": [
+            [
+              "Ian",
+              "Jack",
+              "Campbell",
+              "Ryker"
+            ],
+            [
+              "Dylan",
+              "Clay",
+              "Cooper",
+              "Steven"
+            ]
+          ],
+          "winner": 1,
           "score": [
             12,
             1
           ],
-          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
           "source": "Hoops scorebook shot log",
           "players": {
             "Ian": {
@@ -6807,11 +6874,28 @@
         },
         {
           "game": 2,
+          "stage": "",
+          "teams": [
+            [
+              "Ian",
+              "Jack",
+              "Campbell",
+              "Ryker"
+            ],
+            [
+              "Dylan",
+              "Clay",
+              "Cooper",
+              "Steven"
+            ]
+          ],
+          "winner": 1,
           "score": [
             13,
             12
           ],
-          "winner": 1,
+          "status": "played",
+          "include_in_scoring": true,
           "source": "Hoops scorebook shot log",
           "players": {
             "Ian": {
